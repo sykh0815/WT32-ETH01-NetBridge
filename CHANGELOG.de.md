@@ -14,6 +14,12 @@ Die Versionsnummern folgen dem Schema **MAJOR.MINOR.PATCH**:
 Die aktuelle Version steht in `src/main.cpp` (`FIRMWARE_VERSION`) und wird im Webinterface und in
 der seriellen Ausgabe angezeigt.
 
+## [3.34.0] – 30.11.2026
+
+- **Konsolensprache.** Die serielle Konsole, die Web-Konsole und das Menü gibt es jetzt auf Englisch und Deutsch,
+  **unabhängig vom Webinterface**. **Standard: Englisch.** Umschalten mit `lang de` / `lang en` oder im Menü unter
+  „Sprache / Language“ (dort auch Webinterface-Sprache und Display-Sprache).
+
 ## [3.33.1] – 30.11.2026
 
 - **Menü: Sprache.** Die im Menü gewählte Sprache wirkt jetzt auch, wenn der Browser schon per DE/EN-Schalter eine Sprache (Cookie) gespeichert hat; der Schalter im Webinterface hebt die feste Sprache wieder auf.

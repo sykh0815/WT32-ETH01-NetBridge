@@ -13,6 +13,12 @@ Version numbers follow the scheme **MAJOR.MINOR.PATCH**:
 The current version is defined in `src/main.cpp` (`FIRMWARE_VERSION`) and shown in the web
 interface and the serial output.
 
+## [3.34.0] – 2026-11-30
+
+- **Console language.** The serial console, the web console and the menu are now available in English and German,
+  **independent of the web interface**. **Default: English.** Switch with `lang de` / `lang en` or in the menu under
+  "Sprache / Language" (which also sets the web interface and display language).
+
 ## [3.33.1] – 2026-11-30
 
 - **Menu: language.** The language chosen in the menu now also applies when the browser already stored a language (cookie) via the DE/EN switch; using the switch in the web interface cancels the fixed language again.

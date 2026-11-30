@@ -169,7 +169,7 @@ constexpr char PRODUCT_NAME[] = "WT32-ETH01 NetBridge";
 constexpr char BRIDGE_HOSTNAME[] = "wt32-eth01-netbridge";  // Name im Router (z. B. http://wt32-eth01-netbridge.fritz.box)
 constexpr char SETUP_AP_SSID[] = "WT32-ETH01-NetBridge-Setup";
 #endif
-constexpr char FIRMWARE_VERSION[] = "3.33.1";
+constexpr char FIRMWARE_VERSION[] = "3.34.0";
 // Fruehere Standardnamen des Einrichtungs-WLANs: gespeichert = nie selbst geaendert -> neuer Standardname
 const char *const OLD_SETUP_AP_SSIDS[] = {"WT32-NetBridge-Setup", "WT32-Bridge-Setup"};
 // Standard-Passwort des Einrichtungs-WLANs. Leer = offenes WLAN beim ersten Start; das Webinterface
@@ -4499,6 +4499,9 @@ String uptimeText() {
 }
 
 // Konsolenausgabe: geht an die serielle Schnittstelle und, waehrend ein Web-Befehl laeuft, zusaetzlich in einen Puffer
+bool consoleEnglish = true;  // Sprache der Konsole (Standard: Englisch), Einstellung "con_en"
+#define CT(de, en) (consoleEnglish ? (en) : (de))
+
 class ConsoleOut : public Print {
 public:
   String *capture = nullptr;
@@ -4526,21 +4529,21 @@ void printSystemStatus() {
   con.println();
   con.printf("\xE2\x95\x90\xE2\x95\x90\xE2\x95\x90 %s %s \xC2\xB7 Systemstatus \xE2\x95\x90\xE2\x95\x90\xE2\x95\x90\n", PRODUCT_NAME, FIRMWARE_VERSION);
   con.println(" System");
-  printRow("Laufzeit", uptimeText());
+  printRow(CT("Laufzeit", "Uptime"), uptimeText());
   const esp_reset_reason_t reason = esp_reset_reason();
-  printRow("Letzter Start", resetReasonText(reason));
+  printRow(CT("Letzter Start", "Last start"), resetReasonText(reason));
   snprintf(text, sizeof(text), "%s, Rev. %u, %u Kerne @ %lu MHz", ESP.getChipModel(), static_cast<unsigned>(ESP.getChipRevision()), static_cast<unsigned>(ESP.getChipCores()), static_cast<unsigned long>(ESP.getCpuFreqMHz()));
   printRow("Chip", text);
   snprintf(text, sizeof(text), "%lu MB @ %lu MHz", static_cast<unsigned long>(ESP.getFlashChipSize() >> 20), static_cast<unsigned long>(ESP.getFlashChipSpeed() / 1000000));
   printRow("Flash", text);
   const uint32_t sketch = ESP.getSketchSize();
   const uint32_t slot = sketch + ESP.getFreeSketchSpace() > sketch ? ESP.getFreeSketchSpace() : 0;
-  snprintf(text, sizeof(text), "%lu KB von %lu KB (%d %%)", static_cast<unsigned long>(sketch / 1024), static_cast<unsigned long>(slot / 1024), slot ? static_cast<int>(100.0f * sketch / slot + 0.5f) : 0);
+  snprintf(text, sizeof(text), CT("%lu KB von %lu KB (%d %%)", "%lu KB of %lu KB (%d %%)"), static_cast<unsigned long>(sketch / 1024), static_cast<unsigned long>(slot / 1024), slot ? static_cast<int>(100.0f * sketch / slot + 0.5f) : 0);
   printRow("Firmware", text);
 
   con.println(" CPU");
-  printRow("Kern 0", percentBar(cpuLoad[0]));
-  printRow("Kern 1", percentBar(cpuLoad[1]));
+  printRow(CT("Kern 0", "Core 0"), percentBar(cpuLoad[0]));
+  printRow(CT("Kern 1", "Core 1"), percentBar(cpuLoad[1]));
   if (taskLoadCount > 0) {
     String top;
     for (int i = 0; i < taskLoadCount && i < 4; ++i) {
@@ -4550,82 +4553,83 @@ void printSystemStatus() {
     printRow("Top-Tasks", top);
   }
 
-  con.println(" Speicher");
+  con.println(CT(" Speicher", " Memory"));
   const uint32_t heapSize = ESP.getHeapSize();
   const uint32_t heapFree = ESP.getFreeHeap();
-  printRow("RAM belegt", percentBar(heapSize ? 100.0f * (heapSize - heapFree) / heapSize : -1));
-  snprintf(text, sizeof(text), "%lu KB (min. %lu KB, groesster Block %lu KB)", static_cast<unsigned long>(heapFree / 1024), static_cast<unsigned long>(ESP.getMinFreeHeap() / 1024), static_cast<unsigned long>(ESP.getMaxAllocHeap() / 1024));
-  printRow("RAM frei", text);
+  printRow(CT("RAM belegt", "RAM used"), percentBar(heapSize ? 100.0f * (heapSize - heapFree) / heapSize : -1));
+  snprintf(text, sizeof(text), CT("%lu KB (min. %lu KB, groesster Block %lu KB)", "%lu KB (min. %lu KB, largest block %lu KB)"), static_cast<unsigned long>(heapFree / 1024), static_cast<unsigned long>(ESP.getMinFreeHeap() / 1024), static_cast<unsigned long>(ESP.getMaxAllocHeap() / 1024));
+  printRow(CT("RAM frei", "RAM free"), text);
   nvs_stats_t nvs{};
   if (nvs_get_stats(nullptr, &nvs) == ESP_OK) {
-    snprintf(text, sizeof(text), "%u von %u Eintraegen belegt", static_cast<unsigned>(nvs.used_entries), static_cast<unsigned>(nvs.total_entries));
-    printRow("Einstellungen", text);
+    snprintf(text, sizeof(text), CT("%u von %u Eintraegen belegt", "%u of %u entries used"), static_cast<unsigned>(nvs.used_entries), static_cast<unsigned>(nvs.total_entries));
+    printRow(CT("Einstellungen", "Settings"), text);
   }
 
-  con.println(" Versorgung");
+  con.println(CT(" Versorgung", " Power supply"));
   const float volts = supplyVoltage();
   if (volts < 0) {
-    printRow("5V-Eingang", String("nicht gemessen (optional: Spannungsteiler an IO") + VMON_PIN + ", Befehl 'vmon on')");
+    printRow("5V-Eingang", String(CT("nicht gemessen (optional: Spannungsteiler an IO", "not measured (optional: voltage divider on IO")) + VMON_PIN + ", Befehl 'vmon on')");
   } else if (volts == 0) {
-    printRow("5V-Eingang", String("keine Spannung an IO") + VMON_PIN + " - Spannungsteiler angeschlossen?");
+    printRow("5V-Eingang", String(CT("keine Spannung an IO", "no voltage on IO")) + VMON_PIN + CT(" - Spannungsteiler angeschlossen?", " - voltage divider connected?"));
   } else {
-    snprintf(text, sizeof(text), "%.2f V %s", volts, volts < 4.6f ? "  ZU NIEDRIG!" : volts > 5.4f ? "  zu hoch" : "  ok");
+    snprintf(text, sizeof(text), "%.2f V %s", volts, volts < 4.6f ? CT("  ZU NIEDRIG!", "  TOO LOW!") : volts > 5.4f ? CT("  zu hoch", "  too high") : "  ok");
     printRow("5V-Eingang", text);
   }
-  printRow("Brownout", reason == ESP_RST_BROWNOUT ? "JA - letzter Neustart durch Unterspannung!" : "nein");
+  printRow("Brownout", reason == ESP_RST_BROWNOUT ? CT("JA - letzter Neustart durch Unterspannung!", "YES - last restart caused by undervoltage!") : CT("nein", "no"));
 
-  con.println(" Netzwerk");
+  con.println(CT(" Netzwerk", " Network"));
   static const char *const modes[] = {"NAT", "Bridge", "Access Point (NAT)", "Access Point (Bridge)"};
-  printRow("Betriebsart", modes[bridgeMode]);
+  printRow(CT("Betriebsart", "Mode"), modes[bridgeMode]);
   if (ethernetLinkUp) {
     const uint32_t down = isApMode() ? lanRxRate : lanTxRate;
     const uint32_t up = isApMode() ? lanTxRate : lanRxRate;
-    snprintf(text, sizeof(text), "%d Mbit/s %s, Download %.1f Mbit/s, Upload %.1f Mbit/s", ethernetSpeedMbit, ethernetFullDuplex ? "Vollduplex" : "Halbduplex", down / 1e6, up / 1e6);
+    snprintf(text, sizeof(text), "%d Mbit/s %s, Download %.1f Mbit/s, Upload %.1f Mbit/s", ethernetSpeedMbit, ethernetFullDuplex ? CT("Vollduplex", "full duplex") : CT("Halbduplex", "half duplex"), down / 1e6, up / 1e6);
     printRow("LAN-Port", text);
   } else {
-    printRow("LAN-Port", "kein Kabel");
+    printRow("LAN-Port", CT("kein Kabel", "no cable"));
   }
   uint8_t channel = 0;
   wifi_second_chan_t second;
   esp_wifi_get_channel(&channel, &second);
-  if (isApMode()) snprintf(text, sizeof(text), "\"%s\", Kanal %u, %d Geraet(e)", apSsid.c_str(), channel, WiFi.softAPgetStationNum());
-  else if (wifiConnected) snprintf(text, sizeof(text), "\"%s\", Kanal %u, %d dBm", WiFi.SSID().c_str(), channel, WiFi.RSSI());
-  else snprintf(text, sizeof(text), "nicht verbunden");
+  if (isApMode()) snprintf(text, sizeof(text), CT("\"%s\", Kanal %u, %d Geraet(e)", "\"%s\", channel %u, %d device(s)"), apSsid.c_str(), channel, WiFi.softAPgetStationNum());
+  else if (wifiConnected) snprintf(text, sizeof(text), CT("\"%s\", Kanal %u, %d dBm", "\"%s\", channel %u, %d dBm"), WiFi.SSID().c_str(), channel, WiFi.RSSI());
+  else snprintf(text, sizeof(text), CT("nicht verbunden", "not connected"));
   printRow("WLAN", text);
-  const String ip = isApMode() ? displayUplinkIp() : (wifiConnected && bridgeMode == MODE_NAT ? WiFi.localIP().toString() : String("192.168.4.1 (Setup-WLAN)"));
-  printRow("Webinterface", ip.isEmpty() ? String("wartet auf IP") : String("http://") + ip);
-  printRow("Display", gfx == nullptr ? String("keins") : gfx->isColor() ? String("TFT ST7735 ") + String(gfx->width()) + "x" + String(gfx->height()) : String("OLED 128x64"));
-  con.println(" Befehle: help (zeigt alle), status, tasks, mode, ap, wifi, vmon, diag, reboot");
+  const String ip = isApMode() ? displayUplinkIp() : (wifiConnected && bridgeMode == MODE_NAT ? WiFi.localIP().toString() : String(CT("192.168.4.1 (Setup-WLAN)", "192.168.4.1 (setup WiFi)")));
+  printRow(CT("Webinterface", "Web interface"), ip.isEmpty() ? String(CT("wartet auf IP", "waiting for IP")) : String("http://") + ip);
+  printRow("Display", gfx == nullptr ? String(CT("keins", "none")) : gfx->isColor() ? String("TFT ST7735 ") + String(gfx->width()) + "x" + String(gfx->height()) : String("OLED 128x64"));
+  con.println(CT(" Befehle: help (zeigt alle), status, tasks, mode, ap, wifi, vmon, diag, reboot", " Commands: help (shows all), menu, status, tasks, mode, ap, wifi, vmon, diag, lang, reboot"));
   con.println();
 }
 
 void printTasks() {
   con.println();
-  con.println(" Task             Kern   CPU     Stack frei");
+  con.println(CT(" Task             Kern   CPU     Stack frei", " Task             Core   CPU     Stack free"));
   for (int i = 0; i < taskLoadCount; ++i) {
     char core[4];
     if (taskLoads[i].core < 0) snprintf(core, sizeof(core), "-");
     else snprintf(core, sizeof(core), "%d", taskLoads[i].core);
     con.printf(" %-16s %-4s %5.1f %%   %5lu Bytes\n", taskLoads[i].name, core, taskLoads[i].percent, static_cast<unsigned long>(taskLoads[i].stackFree));
   }
-  if (taskLoadCount == 0) con.println(" (noch keine Messung - in 2 s erneut versuchen)");
+  if (taskLoadCount == 0) con.println(CT(" (noch keine Messung - in 2 s erneut versuchen)", " (no measurement yet - try again in 2 s)"));
   con.println();
 }
 
 // Befehlsuebersicht der Konsole
 void printConsoleHelp() {
-  con.println(" Befehle (Eingabe mit Enter, 115200 Baud):");
-  con.println("   menu (m)                 Textmenue fuer alle Einstellungen");
-  con.println("   help                     diese Uebersicht");
-  con.println("   status (s)               kompletter Systemstatus");
-  con.println("   tasks (t)                Tasks mit CPU-Anteil und Stack");
-  con.println("   mode [nat|bridge|apnat|apbridge]   Betriebsart anzeigen/aendern (mit Neustart)");
-  con.println("   ap <name> <passwort>     WLAN der Bridge setzen (Passwort 8-63 Zeichen, ohne Leerzeichen)");
+  con.println(CT(" Befehle (Eingabe mit Enter, 115200 Baud):", " Commands (confirm with Enter, 115200 baud):"));
+  con.println(CT("   menu (m)                 Textmenue fuer alle Einstellungen", "   menu (m)                 text menu for all settings"));
+  con.println(CT("   lang de|en               Sprache der Konsole (Standard: Englisch)", "   lang de|en               console language (default: English)"));
+  con.println(CT("   help                     diese Uebersicht", "   help                     this overview"));
+  con.println(CT("   status (s)               kompletter Systemstatus", "   status (s)               full system status"));
+  con.println(CT("   tasks (t)                Tasks mit CPU-Anteil und Stack", "   tasks (t)                tasks with CPU share and stack"));
+  con.println(CT("   mode [nat|bridge|apnat|apbridge]   Betriebsart anzeigen/aendern (mit Neustart)", "   mode [nat|bridge|apnat|apbridge]   show/change the mode (restarts)"));
+  con.println(CT("   ap <name> <passwort>     WLAN der Bridge setzen (Passwort 8-63 Zeichen, ohne Leerzeichen)", "   ap <name> <password>     set the bridge WiFi (password 8-63 characters, no spaces)"));
   con.println("   ap open                  WLAN der Bridge bewusst offen lassen | 'ap' zeigt den Stand");
   con.println("   wifi <name> <passwort>   Router-WLAN setzen und verbinden | 'wifi' zeigt den Stand");
-  con.printf("   vmon on|off|cal <Volt>   Spannungsmessung an IO%d\n", VMON_PIN);
-  con.println("   diag on|off|<Sekunden>   Statuszeile (standardmaessig aus)");
-  con.println("   reboot                   Neustart");
+  con.printf(CT("   vmon on|off|cal <Volt>   Spannungsmessung an IO%d\n", "   vmon on|off|cal <volts>  voltage monitor on IO%d\n"), VMON_PIN);
+  con.println(CT("   diag on|off|<Sekunden>   Statuszeile (standardmaessig aus)", "   diag on|off|<seconds>    status line (off by default)"));
+  con.println(CT("   reboot                   Neustart", "   reboot                   restart"));
 }
 
 // Kurze Startseite direkt nach dem Hochfahren (der komplette Systemstatus folgt nach 15 s)
@@ -4633,10 +4637,10 @@ void printStartInfo() {
   static const char *const modes[] = {"NAT", "Bridge", "Access Point (NAT)", "Access Point (Bridge)"};
   con.println();
   con.printf("\xE2\x95\x90\xE2\x95\x90\xE2\x95\x90 %s %s \xE2\x95\x90\xE2\x95\x90\xE2\x95\x90\n", PRODUCT_NAME, FIRMWARE_VERSION);
-  con.printf(" Betriebsart : %s\n", modes[bridgeMode]);
-  con.printf(" Router-WLAN : %s\n", routerSsid.isEmpty() ? "nicht eingerichtet" : routerSsid.c_str());
-  con.printf(" WLAN Bridge : \"%s\", %s\n", apSsid.c_str(), setupApPassword.isEmpty() ? (apOpenChosen ? "offen (bewusst)" : "KEIN Passwort") : "Passwort gesetzt");
-  con.printf(" Webinterface: %s\n", webPasswordSet() ? "Passwortschutz aktiv" : "ohne Passwort");
+  con.printf(CT(" Betriebsart : %s\n", " Mode        : %s\n"), modes[bridgeMode]);
+  con.printf(CT(" Router-WLAN : %s\n", " Router WiFi : %s\n"), routerSsid.isEmpty() ? CT("nicht eingerichtet", "not set up") : routerSsid.c_str());
+  con.printf(CT(" WLAN Bridge : \"%s\", %s\n", " Bridge WiFi : \"%s\", %s\n"), apSsid.c_str(), setupApPassword.isEmpty() ? (apOpenChosen ? CT("offen (bewusst)", "open (intentional)") : CT("KEIN Passwort", "NO password")) : CT("Passwort gesetzt", "password set"));
+  con.printf(CT(" Webinterface: %s\n", " Web interface: %s\n"), webPasswordSet() ? CT("Passwortschutz aktiv", "password protection on") : CT("ohne Passwort", "no password"));
   con.println(" Adresse     : siehe Display oder 'status' (Bridge/AP-Bridge: IP vom Router, sonst 192.168.4.1)");
   printConsoleHelp();
   con.println();
@@ -4660,7 +4664,7 @@ void runConsoleCommand(String line) {
   } else if (line == "vmon on" || line == "vmon off") {
     vmonEnabled = line == "vmon on";
     preferences.putBool("vmon_on", vmonEnabled);
-    con.printf("Spannungsmessung an IO%d %s\n", VMON_PIN, vmonEnabled ? "eingeschaltet (Teiler 5V -> Pin, z. B. 2 x 10 kOhm)" : "ausgeschaltet");
+    con.printf(CT("Spannungsmessung an IO%d %s\n", "Voltage monitor on IO%d %s\n"), VMON_PIN, vmonEnabled ? CT("eingeschaltet (Teiler 5V -> Pin, z. B. 2 x 10 kOhm)", "on (divider 5V -> pin, e.g. 2 x 10 kOhm)") : CT("ausgeschaltet", "off"));
   } else if (line.startsWith("vmon cal ")) {
     const float actual = atof(line.substring(9).c_str());
     const bool wasOn = vmonEnabled;
@@ -4672,7 +4676,7 @@ void runConsoleCommand(String line) {
     } else {
       vmonRatio = vmonRatio * actual / measured;
       preferences.putFloat("vmon_ratio", vmonRatio);
-      con.printf("Kalibriert: Teilerfaktor %.3f (gemessen %.2f V -> %.2f V)\n", vmonRatio, measured, actual);
+      con.printf(CT("Kalibriert: Teilerfaktor %.3f (gemessen %.2f V -> %.2f V)\n", "Calibrated: divider ratio %.3f (measured %.2f V -> %.2f V)\n"), vmonRatio, measured, actual);
     }
   } else if (line == "diag off" || line == "diag on" || line.startsWith("diag ")) {
     long seconds = line == "diag off" ? 0 : line == "diag on" ? 10 : line.substring(5).toInt();
@@ -4680,8 +4684,15 @@ void runConsoleCommand(String line) {
     if (seconds > 3600) seconds = 3600;
     diagIntervalMs = static_cast<uint32_t>(seconds) * 1000;
     preferences.putUShort("diag_s", static_cast<uint16_t>(seconds));
-    if (seconds) con.printf("Statuszeile alle %ld s\n", seconds);
+    if (seconds) con.printf(CT("Statuszeile alle %ld s\n", "Status line every %ld s\n"), seconds);
     else con.println("Statuszeile ausgeschaltet ('diag on' schaltet sie wieder ein)");
+  } else if (line == "lang" || line.startsWith("lang ")) {
+    const String value = line.length() > 5 ? line.substring(5) : String();
+    if (value == "de" || value == "en") {
+      consoleEnglish = value == "en";
+      preferences.putBool("con_en", consoleEnglish);
+    }
+    con.printf("%s: %s (lang de|en)\n", "Console language / Konsolensprache", consoleEnglish ? "English" : "Deutsch");
   } else if (line == "menu" || line == "m") {
     menuMain();
   } else if (line == "help" || line == "?") {
@@ -4691,8 +4702,8 @@ void runConsoleCommand(String line) {
     rest.trim();
     String error;
     if (rest.isEmpty()) {
-      con.printf("WLAN der Bridge: \"%s\", %s\n", apSsid.c_str(), setupApPassword.isEmpty() ? (apOpenChosen ? "offen (bewusst)" : "KEIN Passwort") : "Passwort gesetzt");
-      con.println("Setzen mit: ap <name> <passwort>  oder  ap open");
+      con.printf(CT("WLAN der Bridge: \"%s\", %s\n", "Bridge WiFi: \"%s\", %s\n"), apSsid.c_str(), setupApPassword.isEmpty() ? (apOpenChosen ? CT("offen (bewusst)", "open (intentional)") : CT("KEIN Passwort", "NO password")) : CT("Passwort gesetzt", "password set"));
+      con.println(CT("Setzen mit: ap <name> <passwort>  oder  ap open", "Set with: ap <name> <password>  or  ap open"));
     } else if (rest.equalsIgnoreCase("open")) {
       if (applyApCredentials(apSsid, "", "", error, true)) con.println("Wirksam nach Neustart ('reboot' oder 'mode ...').");
     } else {
@@ -4701,28 +4712,28 @@ void runConsoleCommand(String line) {
       String pass = space < 0 ? String() : rest.substring(space + 1);
       pass.trim();
       if (pass.isEmpty()) {
-        con.println("Passwort fehlt: ap <name> <passwort>  (8-63 Zeichen, ohne Leerzeichen)");
+        con.println(CT("Passwort fehlt: ap <name> <passwort>  (8-63 Zeichen, ohne Leerzeichen)", "Password missing: ap <name> <password>  (8-63 characters, no spaces)"));
       } else if (applyApCredentials(name, pass, pass, error, false)) {
         con.println("Wirksam nach Neustart ('reboot' oder 'mode ...').");
       }
     }
     if (!error.isEmpty()) {
       error.replace("&uuml;", "ue"); error.replace("&auml;", "ae"); error.replace("&ouml;", "oe");
-      con.printf("Fehler: %s\n", error.c_str());
+      con.printf(CT("Fehler: %s\n", "Error: %s\n"), error.c_str());
     }
   } else if (line == "wifi" || line.startsWith("wifi ")) {
     String rest = raw.length() > 5 ? raw.substring(5) : String();
     rest.trim();
     if (rest.isEmpty()) {
-      con.printf("Router-WLAN: %s, %s\n", routerSsid.isEmpty() ? "nicht eingerichtet" : routerSsid.c_str(), wifiConnected ? "verbunden" : "nicht verbunden");
-      con.println("Setzen mit: wifi <name> <passwort>");
+      con.printf(CT("Router-WLAN: %s, %s\n", "Router WiFi: %s, %s\n"), routerSsid.isEmpty() ? CT("nicht eingerichtet", "not set up") : routerSsid.c_str(), wifiConnected ? CT("verbunden", "connected") : CT("nicht verbunden", "not connected"));
+      con.println(CT("Setzen mit: wifi <name> <passwort>", "Set with: wifi <name> <password>"));
     } else {
       const int space = rest.indexOf(' ');
       const String name = space < 0 ? rest : rest.substring(0, space);
       String pass = space < 0 ? String() : rest.substring(space + 1);
       pass.trim();
       if (!isValidSsid(name)) {
-        con.println("Fehler: Der WLAN-Name muss 1 bis 32 Zeichen lang sein (ASCII, ohne Leerzeichen).");
+        con.println(CT("Fehler: Der WLAN-Name muss 1 bis 32 Zeichen lang sein (ASCII, ohne Leerzeichen).", "Error: The WiFi name must be 1 to 32 characters long (ASCII, no spaces)."));
       } else {
         if (name != routerSsid) {
           routerChannel = 0;
@@ -4735,7 +4746,7 @@ void runConsoleCommand(String line) {
           routerPassword = pass;
           preferences.putString("password", routerPassword);
         }
-        con.printf("Router-WLAN \"%s\" gespeichert, verbinde ...\n", routerSsid.c_str());
+        con.printf(CT("Router-WLAN \"%s\" gespeichert, verbinde ...\n", "Router WiFi \"%s\" saved, connecting ...\n"), routerSsid.c_str());
         connectToRouter();
       }
     }
@@ -4747,25 +4758,25 @@ void runConsoleCommand(String line) {
     else if (value == "apnat") newMode = MODE_AP_NAT;
     else if (value == "apbridge") newMode = MODE_AP_BRIDGE;
     else if (!value.isEmpty()) {
-      con.println("Unbekannte Betriebsart. Erlaubt: nat | bridge | apnat | apbridge");
+      con.println(CT("Unbekannte Betriebsart. Erlaubt: nat | bridge | apnat | apbridge", "Unknown mode. Allowed: nat | bridge | apnat | apbridge"));
       return;
     }
     if (value.isEmpty()) {
       con.printf("Betriebsart: %s (aendern mit 'mode nat|bridge|apnat|apbridge')\n", modeKey().c_str());
     } else if ((newMode == MODE_AP_NAT || newMode == MODE_AP_BRIDGE) && setupApPassword.isEmpty() && !apOpenChosen) {
-      con.println("Access-Point-Betriebsarten brauchen ein WLAN-Passwort: zuerst setzen mit  ap <name> <passwort>  (oder  ap open).");
+      con.println(CT("Access-Point-Betriebsarten brauchen ein WLAN-Passwort: zuerst setzen mit  ap <name> <passwort>  (oder  ap open).", "Access point modes need a WiFi password: set it first with  ap <name> <password>  (or  ap open)."));
     } else if (newMode == bridgeMode) {
-      con.printf("Betriebsart ist bereits %s\n", modeKey().c_str());
+      con.printf(CT("Betriebsart ist bereits %s\n", "Mode is already %s\n"), modeKey().c_str());
     } else {
       preferences.putUChar("mode", newMode);
-      con.printf("Betriebsart %s gespeichert. Neustart ...\n", value.c_str());
+      con.printf(CT("Betriebsart %s gespeichert. Neustart ...\n", "Mode %s saved. Restarting ...\n"), value.c_str());
       restartAtMs = millis() + 200;
     }
   } else if (line == "reboot") {
-    con.println("Neustart ...");
+    con.println(CT("Neustart ...", "Restarting ..."));
     restartAtMs = millis() + 200;
   } else {
-    con.println("Unbekannter Befehl.");
+    con.println(CT("Unbekannter Befehl.", "Unknown command."));
     printConsoleHelp();
   }
 }
@@ -5134,6 +5145,7 @@ void setup() {
   delay(250);
   WiFi.onEvent(onNetworkEvent);
   preferences.begin("bridge", false);
+  consoleEnglish = preferences.getBool("con_en", true);
 
   // Notfall-Reset: 3x hintereinander Strom aus/an (jeweils < 10 s) setzt alle Einstellungen auf Werkseinstellung.
   // Bei kurzem Trennen sinkt die Spannung oft nur unter die Brownout-Schwelle (Kondensatoren, Netzteil),
