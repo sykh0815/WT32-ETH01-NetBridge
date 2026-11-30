@@ -14,6 +14,14 @@ Die Versionsnummern folgen dem Schema **MAJOR.MINOR.PATCH**:
 Die aktuelle Version steht in `src/main.cpp` (`FIRMWARE_VERSION`) und wird im Webinterface und in
 der seriellen Ausgabe angezeigt.
 
+## [3.35.0] – 30.11.2026
+
+- **Webinterface: Befehlsliste in der Konsole.** Der Bereich „Konsole“ zeigt alle Befehle übersichtlich in Gruppen
+  (Information, Menü und Sprache, Netzwerk, System) mit Kurzbeschreibung. Ein Klick trägt den Befehl in die Eingabe ein,
+  bei Befehlen ohne Parameter (mit ▶) wird er sofort ausgeführt.
+- **Konsolensprache vollständig.** Auch die Protokollzeilen (Ethernet, WLAN, Firewall, Notfall-Reset, Home Assistant,
+  Diag-Zeile …) folgen jetzt `lang de|en` (Standard: Englisch). Die Befehlszeile am Ende von `status` nennt `menu` und `lang`.
+
 ## [3.34.2] – 30.11.2026
 
 - **Konsole: letzte deutsche Reste übersetzt.** Grund des letzten Starts, „Kerne“ in der Chip-Zeile, Meldungen des CPU-Balkens und die Fehlermeldungen von `ap` (Name/Passwort) folgen jetzt der Konsolensprache.

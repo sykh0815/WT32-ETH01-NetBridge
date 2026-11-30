@@ -28,6 +28,10 @@
 #include <nvs.h>
 #include <esp_idf_version.h>
 
+// Sprache der Konsole und der Log-Zeilen (Standard: Englisch), Einstellung "con_en"; CT(de, en) waehlt den Text
+bool consoleEnglish = true;  // Sprache der Konsole (Standard: Englisch), Einstellung "con_en"
+#define CT(de, en) (consoleEnglish ? (en) : (de))
+
 // Zwei Betriebsarten (Umschaltung im Webinterface, danach Neustart):
 //  NAT:    Ethernet-LAN ist ein eigenes Netz 192.168.50.0/24 mit DHCP-Server; WLAN ist der Upstream.
 //  Bridge: Ethernet-Frames werden 1:1 ins WLAN weitergereicht. Das LAN-Geraet holt sich seine
@@ -169,7 +173,7 @@ constexpr char PRODUCT_NAME[] = "WT32-ETH01 NetBridge";
 constexpr char BRIDGE_HOSTNAME[] = "wt32-eth01-netbridge";  // Name im Router (z. B. http://wt32-eth01-netbridge.fritz.box)
 constexpr char SETUP_AP_SSID[] = "WT32-ETH01-NetBridge-Setup";
 #endif
-constexpr char FIRMWARE_VERSION[] = "3.34.2";
+constexpr char FIRMWARE_VERSION[] = "3.35.0";
 // Fruehere Standardnamen des Einrichtungs-WLANs: gespeichert = nie selbst geaendert -> neuer Standardname
 const char *const OLD_SETUP_AP_SSIDS[] = {"WT32-NetBridge-Setup", "WT32-Bridge-Setup"};
 // Standard-Passwort des Einrichtungs-WLANs. Leer = offenes WLAN beim ersten Start; das Webinterface
@@ -562,7 +566,7 @@ void noteNeighbor(const uint8_t *mac, uint32_t ip, const char *name) {
   }
   slot->lastMs = stampMs();
   portEXIT_CRITICAL(&neighborLock);
-  if (newName) Serial.printf("Heimnetz: %02X:%02X:%02X:%02X:%02X:%02X heisst \"%s\"\n", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], name);
+  if (newName) Serial.printf(CT("Heimnetz: %02X:%02X:%02X:%02X:%02X:%02X heisst \"%s\"\n", "Home network: %02X:%02X:%02X:%02X:%02X:%02X is named \"%s\"\n"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], name);
 }
 
 // AP-Bridge: Rundsendung aus dem Heimnetz auswerten (Absender-MAC, bei ARP und IPv4 auch die IP)
@@ -651,7 +655,7 @@ void sniffDhcp(const uint8_t *frame, uint32_t len, bool homeNetwork = false) {
     }
     info->touchedMs = millis();
     portEXIT_CRITICAL(&clientInfoLock);
-    if (newName) Serial.printf("DHCP: %02X:%02X:%02X:%02X:%02X:%02X heisst \"%s\"\n", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], name);
+    if (newName) Serial.printf(CT("DHCP: %02X:%02X:%02X:%02X:%02X:%02X heisst \"%s\"\n", "DHCP: %02X:%02X:%02X:%02X:%02X:%02X is named \"%s\"\n"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], name);
   } else if (messageType == BR_DHCP_MSG_ACK) {
     uint32_t assigned;
     memcpy(&assigned, dhcp + BR_DHCP_YIADDR_OFFSET, 4);
@@ -747,7 +751,7 @@ void rewriteDhcp(bool fromLan, uint8_t *frame, uint16_t len) {
       memcpy(&assigned, dhcp + BR_DHCP_YIADDR_OFFSET, 4);
       if (assigned != 0) {
         rememberLanClient(lanDeviceMac, assigned);
-        Serial.printf("Router hat dem LAN-Geraet " IPSTR " zugewiesen\n", IP2STR(reinterpret_cast<esp_ip4_addr_t *>(&assigned)));
+        Serial.printf(CT("Router hat dem LAN-Geraet " IPSTR " zugewiesen\n", "Router assigned " IPSTR " to the LAN device\n"), IP2STR(reinterpret_cast<esp_ip4_addr_t *>(&assigned)));
       }
     }
   }
@@ -997,7 +1001,7 @@ void fwLoad() {
     preferences.getBytes("fw_macs", fwMacs, macBytes);
     fwMacCount = macBytes / 6;
   }
-  if (fwEnabled) Serial.printf("Firewall aktiv: %d Regeln, %d MAC-Adressen\n", fwRuleCount, fwMacCount);
+  if (fwEnabled) Serial.printf(CT("Firewall aktiv: %d Regeln, %d MAC-Adressen\n", "Firewall active: %d rules, %d MAC addresses\n"), fwRuleCount, fwMacCount);
 }
 
 void fwSave() {
@@ -1275,6 +1279,17 @@ input.tg::after{border-radius:0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .conout{margin:8px 0;padding:10px;height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#0d1318;color:#cfe3d4;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line)}
 .conform{display:flex;gap:8px;align-items:stretch}.conform input{flex:1;margin:0;font-family:ui-monospace,Menlo,Consolas,monospace}.conform button{margin:0}
+.concmds{display:grid;gap:12px;margin:12px 0 4px}
+.cmdgrp{border:1px solid var(--line);background:var(--sf)}
+.cmdgrp>h3{margin:0;padding:7px 12px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);background:var(--bg);border-bottom:1px solid var(--line)}
+.cmdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1px;background:var(--line)}
+button.cmd{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;padding:10px 12px;background:var(--sf);color:var(--ink);font-size:13px;font-weight:400;border:0;cursor:pointer}
+button.cmd:hover,button.cmd:focus-visible{background:var(--soft)}
+button.cmd code{font:600 13px ui-monospace,Menlo,Consolas,monospace;color:var(--cable)}
+button.cmd code i{font-style:normal;font-weight:400;color:var(--mute)}
+button.cmd span{color:var(--mute);font-size:12px;line-height:1.35}
+button.cmd.run code::after{content:" \25B6";font-size:10px;color:var(--ok)}
+.cmdhint{margin:2px 0 0}
 )CSS";
 
 String pageHeader(const String &title) {
@@ -1439,7 +1454,7 @@ void showNetworks() {
       state = WiFi.scanNetworks(true, true);
     }
     if (state == WIFI_SCAN_FAILED) {
-      Serial.println("WLAN-Scan konnte nicht gestartet werden");
+      Serial.println(CT("WLAN-Scan konnte nicht gestartet werden", "WiFi scan could not be started"));
       resumeRouterConnection();
       webServer.send(200, "application/json", "{\"state\":\"failed\"}");
       return;
@@ -1518,23 +1533,23 @@ void logDiagnostics() {
   const char *modeNames[] = {"NAT", "Bridge", "AP-NAT", "AP-Bridge"};
   String router = "-";
   if (!isApMode()) {
-    if (wifiConnected) router = "verbunden";
-    else if (routerSsid.isEmpty()) router = "nicht eingerichtet";
+    if (wifiConnected) router = CT("verbunden", "connected");
+    else if (routerSsid.isEmpty()) router = CT("nicht eingerichtet", "not set up");
     else {
       const int32_t wait = nextConnectAttemptMs ? static_cast<int32_t>(nextConnectAttemptMs - millis()) / 1000 : 0;
-      router = "getrennt (Grund " + String(lastStaDisconnectReason) + "), Versuche " + String(failedConnectAttempts) + ", naechster in " + String(wait > 0 ? wait : 0) + " s";
+      router = String(CT("getrennt (Grund ", "disconnected (reason ")) + String(lastStaDisconnectReason) + CT("), Versuche ", "), attempts ") + String(failedConnectAttempts) + CT(", naechster in ", ", next in ") + String(wait > 0 ? wait : 0) + " s";
     }
   }
   char extra[40] = "";
   const float volts = supplyVoltage();
   if (volts > 0) snprintf(extra, sizeof(extra), " | 5V %.2f V", volts);
   char txErr[48] = "";
-  if (lanTxFails > 0) snprintf(txErr, sizeof(txErr), " | LAN-Sendefehler %u (zuletzt 0x%x)", static_cast<unsigned>(lanTxFails), lanTxLastError);
+  if (lanTxFails > 0) snprintf(txErr, sizeof(txErr), CT(" | LAN-Sendefehler %u (zuletzt 0x%x)", " | LAN send errors %u (last 0x%x)"), static_cast<unsigned>(lanTxFails), lanTxLastError);
   char cpu[16] = "?";
   if (cpuLoad[0] >= 0) snprintf(cpu, sizeof(cpu), "%d/%d %%", static_cast<int>(cpuLoad[0] + 0.5f), static_cast<int>(cpuLoad[1] + 0.5f));
   char drops[56] = "";
-  if (framesDropped > 0) snprintf(drops, sizeof(drops), " | verworfen %u (Warteschlange %u)", static_cast<unsigned>(framesDropped), static_cast<unsigned>(dropsQueue));
-  Serial.printf("Diag: %lus | %s | Router: %s | WLAN-Geraete: %d | Kanal %u | CPU %s | Heap frei %u, min %u, Block %u%s%s%s\n",
+  if (framesDropped > 0) snprintf(drops, sizeof(drops), CT(" | verworfen %u (Warteschlange %u)", " | dropped %u (queue %u)"), static_cast<unsigned>(framesDropped), static_cast<unsigned>(dropsQueue));
+  Serial.printf(CT("Diag: %lus | %s | Router: %s | WLAN-Geraete: %d | Kanal %u | CPU %s | Heap frei %u, min %u, Block %u%s%s%s\n", "Diag: %lus | %s | Router: %s | WiFi devices: %d | channel %u | CPU %s | heap free %u, min %u, block %u%s%s%s\n"),
                 static_cast<unsigned long>(millis() / 1000), modeNames[bridgeMode], router.c_str(), WiFi.softAPgetStationNum(), channel,
                 cpu, static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()), extra, txErr, drops);
 }
@@ -1548,7 +1563,7 @@ bool captiveRedirect() {
   if ((remote & 0x00FFFFFFu) != 0x0004A8C0u) return false;  // nur Geraete aus 192.168.4.x
   const String host = webServer.hostHeader();
   if (host == "192.168.4.1" || host.startsWith("192.168.4.1:")) return false;
-  Serial.printf("Captive Portal: %s%s von %s -> Einrichtungsseite\n", host.c_str(), webServer.uri().c_str(), webServer.client().remoteIP().toString().c_str());
+  Serial.printf(CT("Captive Portal: %s%s von %s -> Einrichtungsseite\n", "Captive portal: %s%s from %s -> setup page\n"), host.c_str(), webServer.uri().c_str(), webServer.client().remoteIP().toString().c_str());
   // iOS/macOS: sofort eine kleine Seite statt Weiterleitung. Das Anmeldefenster zeigt sie schnell an, die grosse
   // Einrichtungsseite (ueber 50 KB) laedt erst nach dem Tippen auf die Schaltflaeche.
   if (host.indexOf("apple.com") >= 0 || host.indexOf("icloud.com") >= 0) {
@@ -1623,11 +1638,45 @@ const char MAIN_SCRIPT[] =
     "list.forEach(n=>{let b=document.createElement('button');b.type='button';b.className='network';let name=document.createElement('b');name.textContent=n.ssid||L.hidden;"
     "let detail=document.createElement('small');detail.textContent=n.rssi+' dBm - '+n.percent+' % - '+n.encryption+(n.secured?L.secured:'');b.append(name,detail);"
     "b.onclick=()=>{document.querySelector(NB=='networks2'?'[name=r_ssid]':'[name=ssid]').value=n.ssid;box.textContent=L.selected+n.ssid;};box.appendChild(b);});}"
+    "function conPick(b){var i=document.getElementById('conin');i.value=b.dataset.c;i.focus();if(b.dataset.run)conSend();}"
     "var CH=[],CI=0;function conSend(){var i=document.getElementById('conin'),c=i.value.trim();if(!c)return false;CH.push(c);CI=CH.length;i.value='';var o=document.getElementById('conout');o.textContent+='> '+c+'\\n';"
     "fetch('/api/console',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'cmd='+encodeURIComponent(c)}).then(r=>{if(r.status==401){location.reload();throw 0;}return r.text();})"
     ".then(t=>{o.textContent+=t.replace(/^\\n?> .*\\n/,'')+'\\n';o.scrollTop=o.scrollHeight;}).catch(()=>{o.textContent+='(Fehler/error)\\n';});return false;}"
     "document.addEventListener('keydown',e=>{if(e.target.id!='conin'||!CH.length)return;if(e.key=='ArrowUp'){CI=Math.max(0,CI-1);e.target.value=CH[CI];e.preventDefault();}else if(e.key=='ArrowDown'){CI=Math.min(CH.length,CI+1);e.target.value=CH[CI]||'';e.preventDefault();}});"
     "status();let tick=0;setInterval(()=>{if(document.hidden)return;if(window.apb&&(tick++%3))return;if(liveOpen())status();},2000);</script>";
+
+// Befehlsliste fuer die Web-Konsole: Klick traegt den Befehl ein (mit Pfeil: fuehrt ihn gleich aus)
+String consoleCommandsHtml() {
+  struct Cmd { const char *fill; const char *syntax; const char *de; const char *en; bool run; };
+  struct Group { const char *de; const char *en; std::initializer_list<Cmd> cmds; };
+  const Group groups[] = {
+    {"Information", "Information", {
+      {"help", "help", "Alle Befehle anzeigen", "Show all commands", true},
+      {"status", "status <i>(s)</i>", "Kompletter Systemstatus: CPU, Speicher, Netzwerk", "Full system status: CPU, memory, network", true},
+      {"tasks", "tasks <i>(t)</i>", "Tasks mit CPU-Anteil und Stack", "Tasks with CPU share and stack", true}}},
+    {"Men&uuml; und Sprache", "Menu and language", {
+      {"menu", "menu <i>(m)</i>", "Textmen&uuml; f&uuml;r alle Einstellungen", "Text menu for all settings", true},
+      {"lang ", "lang <i>de|en</i>", "Sprache der Konsole (Standard: Englisch)", "Console language (default: English)", false}}},
+    {"Netzwerk", "Network", {
+      {"mode ", "mode <i>[nat|bridge|apnat|apbridge]</i>", "Betriebsart anzeigen oder &auml;ndern (mit Neustart)", "Show or change the mode (restarts)", false},
+      {"ap ", "ap <i>&lt;name&gt; &lt;password&gt;</i>", "WLAN der Bridge setzen (8&ndash;63 Zeichen)", "Set the bridge WiFi (8&ndash;63 characters)", false},
+      {"ap open", "ap open", "WLAN der Bridge bewusst offen lassen", "Leave the bridge WiFi open on purpose", false},
+      {"wifi ", "wifi <i>&lt;name&gt; &lt;password&gt;</i>", "Router-WLAN setzen und verbinden", "Set the router WiFi and connect", false}}},
+    {"System", "System", {
+      {"vmon ", "vmon <i>on|off|cal &lt;volts&gt;</i>", "Spannungsmessung ein/aus oder kalibrieren", "Voltage monitor on/off or calibrate", false},
+      {"diag ", "diag <i>on|off|&lt;seconds&gt;</i>", "Statuszeile in der Konsole", "Status line in the console", false},
+      {"reboot", "reboot", "Bridge neu starten", "Restart the bridge", false}}}};
+  String html = "<div class='concmds'>";
+  for (const Group &group : groups) {
+    html += String("<div class='cmdgrp'><h3>") + T(group.de, group.en) + "</h3><div class='cmdgrid'>";
+    for (const Cmd &cmd : group.cmds) {
+      html += String("<button type='button' class='cmd") + (cmd.run ? " run" : "") + "' data-c='" + cmd.fill + "'" + (cmd.run ? " data-run='1'" : "") + " onclick='conPick(this)'><code>" +
+              cmd.syntax + "</code><span>" + T(cmd.de, cmd.en) + "</span></button>";
+    }
+    html += "</div></div>";
+  }
+  return html + "</div><p class='cmdhint'><small>" + T("Klick auf einen Befehl tr&auml;gt ihn unten ein; mit &#9654; wird er sofort ausgef&uuml;hrt.", "Click a command to put it in the input below; a &#9654; runs it immediately.") + "</small></p>";
+}
 
 void showHome() {
   if (captiveRedirect()) return;
@@ -1923,7 +1972,7 @@ void showHome() {
   }
   out(collapsible(displaySectionHtml(), "display", SEC_ICON_DISPLAY, displayStatusPill(), false));
   out(collapsible(mqttSectionHtml(), "ha", ICON_HA, mqttBadge(), false));
-  out(collapsible(String("<h2>") + T("Konsole", "Console") + "</h2><p><small>" + T("Dieselben Befehle wie in der seriellen Konsole. Mit <b>help</b> siehst du alle Befehle; <b>&uarr;</b> holt den letzten Befehl zur&uuml;ck.", "The same commands as in the serial console. <b>help</b> lists all commands; <b>&uarr;</b> recalls the last command.") + "</small></p>"
+  out(collapsible(String("<h2>") + T("Konsole", "Console") + "</h2><p><small>" + T("Dieselben Befehle wie in der seriellen Konsole. Mit <b>help</b> siehst du alle Befehle; <b>&uarr;</b> holt den letzten Befehl zur&uuml;ck.", "The same commands as in the serial console. <b>help</b> lists all commands; <b>&uarr;</b> recalls the last command.") + "</small></p>" + consoleCommandsHtml() +
     "<pre id='conout' class='conout'></pre><form class='conform' onsubmit='return conSend()'><input id='conin' autocomplete='off' autocapitalize='off' spellcheck='false' placeholder='help'><button type='submit'>" + T("Senden", "Send") + "</button></form>",
     "console", ICON_TERM, String(""), false));
   out(collapsible(webPasswordSectionHtml(), "webpw", SEC_ICON_LOCK, webPasswordSet() ? pill("ok", T("gesetzt", "set")) : pill("warn", T("kein Passwort", "no password")), false));
@@ -1943,7 +1992,7 @@ void connectToRouter() {
   const bool useKnownChannel = routerChannel != 0 && (failedConnectAttempts % 3) != 2;
   if (useKnownChannel) WiFi.begin(routerSsid.c_str(), routerPassword.c_str(), routerChannel, routerBssid);
   else WiFi.begin(routerSsid.c_str(), routerPassword.c_str());
-  Serial.printf("Verbinde mit %s (%s)\n", routerSsid.c_str(), useKnownChannel ? "bekannter Kanal" : "alle Kanaele");
+  Serial.printf(CT("Verbinde mit %s (%s)\n", "Connecting to %s (%s)\n"), routerSsid.c_str(), useKnownChannel ? CT("bekannter Kanal", "known channel") : CT("alle Kanaele", "all channels"));
 }
 
 // Plant den naechsten Verbindungsversuch mit wachsendem Abstand (10 s, 20 s, 40 s ... max. 120 s)
@@ -2149,7 +2198,7 @@ bool applyApCredentials(String ssid, const String &password, const String &repea
     setupApPassword = "";
     apOpenChosen = true;
     preferences.putBool("ap_openok", true);
-    Serial.println("WLAN der Bridge: OFFEN (bewusst gewaehlt)");
+    Serial.println(CT("WLAN der Bridge: OFFEN (bewusst gewaehlt)", "Bridge WiFi: OPEN (chosen on purpose)"));
     return true;
   }
   if (password != repeat) {
@@ -2172,7 +2221,7 @@ bool applyApCredentials(String ssid, const String &password, const String &repea
     apOpenChosen = false;
     preferences.putBool("ap_openok", false);
   }
-  Serial.println("WLAN-Name/Passwort der Bridge gespeichert");
+  Serial.println(CT("WLAN-Name/Passwort der Bridge gespeichert", "Bridge WiFi name/password saved"));
   return true;
 }
 
@@ -2358,16 +2407,16 @@ void doLogin() {
   if (sameSecret(hashPassword(webPassSalt, webServer.arg("pw")), webPassHash)) {
     webLoginFails = 0;
     startSession();
-    Serial.println("Webinterface: Anmeldung erfolgreich");
+    Serial.println(CT("Webinterface: Anmeldung erfolgreich", "Web interface: login successful"));
     redirectHome();
     return;
   }
-  Serial.println("Webinterface: falsches Passwort");
+  Serial.println(CT("Webinterface: falsches Passwort", "Web interface: wrong password"));
   if (++webLoginFails >= WEB_MAX_FAILS) {
     webLoginFails = 0;
     webLoginBlockedUntil = stampMs() + WEB_BLOCK_MS;
     if (webLoginBlockedUntil == 0) webLoginBlockedUntil = 1;
-    Serial.println("Webinterface: zu viele Fehlversuche, Anmeldung 1 Minute gesperrt");
+    Serial.println(CT("Webinterface: zu viele Fehlversuche, Anmeldung 1 Minute gesperrt", "Web interface: too many failed attempts, login blocked for 1 minute"));
   }
   showLogin(T("Falsches Passwort.", "Wrong password."), 401);
 }
@@ -2390,7 +2439,7 @@ void saveWebPassword() {
   detectLanguage();
   if (webServer.arg("web_off") == "1") {
     setWebPassword("");
-    Serial.println("Webinterface: Passwortschutz entfernt");
+    Serial.println(CT("Webinterface: Passwortschutz entfernt", "Web interface: password protection removed"));
     sendWebPasswordPage(200, "Passwortschutz entfernt", "Password protection removed", String("<p class='bad'>") +
       T("Das Webinterface ist jetzt wieder ohne Passwort erreichbar.", "The web interface can now be opened without a password again.") + "</p>");
     return;
@@ -2408,7 +2457,7 @@ void saveWebPassword() {
   }
   setWebPassword(password);
   startSession();  // dieser Browser bleibt angemeldet, alle anderen muessen sich neu anmelden
-  Serial.println("Webinterface: Passwort gespeichert");
+  Serial.println(CT("Webinterface: Passwort gespeichert", "Web interface: password saved"));
   sendWebPasswordPage(200, "Passwort gespeichert", "Password saved", String("<p class='ok'>") +
     T("Das Webinterface ist jetzt durch ein Passwort gesch&uuml;tzt. Dieser Browser bleibt angemeldet; andere Ger&auml;te m&uuml;ssen sich anmelden.",
       "The web interface is now protected by a password. This browser stays logged in; other devices have to log in.") + "</p>");
@@ -2464,7 +2513,7 @@ void startApNatUplink() {
   config.stack = ESP_NETIF_NETSTACK_DEFAULT_ETH;
   ethernetNetif = esp_netif_new(&config);
   if (ethernetNetif == nullptr || esp_netif_attach(ethernetNetif, esp_eth_new_netif_glue(ethernetHandle)) != ESP_OK) {
-    Serial.println("AP-NAT: Uplink-Schnittstelle konnte nicht angelegt werden");
+    Serial.println(CT("AP-NAT: Uplink-Schnittstelle konnte nicht angelegt werden", "AP-NAT: uplink interface could not be created"));
     return;
   }
   esp_netif_set_hostname(ethernetNetif, BRIDGE_HOSTNAME);
@@ -2472,19 +2521,19 @@ void startApNatUplink() {
   useCountingTransmit();
   esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, &onUplinkIpEvent, nullptr);
   if (esp_eth_start(ethernetHandle) != ESP_OK) {
-    Serial.println("AP-NAT: Ethernet konnte nicht eingeschaltet werden");
+    Serial.println(CT("AP-NAT: Ethernet konnte nicht eingeschaltet werden", "AP-NAT: Ethernet could not be started"));
     return;
   }
   const esp_err_t result = esp_netif_napt_enable(WiFi.AP.netif());
-  if (result != ESP_OK) Serial.printf("AP-NAT: NAT konnte nicht aktiviert werden: 0x%x\n", static_cast<unsigned>(result));
+  if (result != ESP_OK) Serial.printf(CT("AP-NAT: NAT konnte nicht aktiviert werden: 0x%x\n", "AP-NAT: NAT could not be enabled: 0x%x\n"), static_cast<unsigned>(result));
   ethernetLanReady = true;
-  Serial.println("AP-NAT: WLAN 192.168.4.x, Uplink per DHCP ueber den LAN-Port");
+  Serial.println(CT("AP-NAT: WLAN 192.168.4.x, Uplink per DHCP ueber den LAN-Port", "AP-NAT: WiFi 192.168.4.x, uplink via DHCP over the LAN port"));
 }
 
 void onUplinkIpEvent(void *argument, esp_event_base_t eventBase, int32_t eventId, void *eventData) {
   const ip_event_got_ip_t *info = static_cast<const ip_event_got_ip_t *>(eventData);
   if (info->esp_netif != ethernetNetif) return;
-  Serial.printf("Uplink-IP vom Router: " IPSTR " (Gateway " IPSTR ")\n", IP2STR(&info->ip_info.ip), IP2STR(&info->ip_info.gw));
+  Serial.printf(CT("Uplink-IP vom Router: " IPSTR " (Gateway " IPSTR ")\n", "Uplink IP from router: " IPSTR " (gateway " IPSTR ")\n"), IP2STR(&info->ip_info.ip), IP2STR(&info->ip_info.gw));
   fwRouterIp = toHostOrder(info->ip_info.gw.addr);
   fwOwnIpExtra = toHostOrder(info->ip_info.ip.addr);
   homeIp = info->ip_info.ip.addr;
@@ -2500,7 +2549,7 @@ void updateApDns() {
   WiFi.softAPConfig(IPAddress(192, 168, 4, 1), IPAddress(192, 168, 4, 1), IPAddress(255, 255, 255, 0), IPAddress((uint32_t)0), IPAddress(dns.ip.u_addr.ip4.addr));
   esp_netif_napt_enable(WiFi.AP.netif());
   fwDnsIp = toHostOrder(dns.ip.u_addr.ip4.addr);
-  Serial.printf("AP-NAT: DNS fuer WLAN-Clients: " IPSTR "\n", IP2STR(&dns.ip.u_addr.ip4));
+  Serial.printf(CT("AP-NAT: DNS fuer WLAN-Clients: " IPSTR "\n", "AP-NAT: DNS for WiFi clients: " IPSTR "\n"), IP2STR(&dns.ip.u_addr.ip4));
 }
 
 
@@ -2547,12 +2596,12 @@ void onApStaEvent(void *argument, esp_event_base_t eventBase, int32_t eventId, v
   if (eventId == WIFI_EVENT_AP_STACONNECTED) {
     const wifi_event_ap_staconnected_t *info = static_cast<const wifi_event_ap_staconnected_t *>(eventData);
     if (isBlockedMac(info->mac)) {
-      Serial.printf("Sperrliste: %s abgewiesen\n", macToString(info->mac).c_str());
+      Serial.printf(CT("Sperrliste: %s abgewiesen\n", "Block list: %s rejected\n"), macToString(info->mac).c_str());
       esp_wifi_deauth_sta(info->aid);
       return;
     }
     if (fwEnabled && fwMacFilter && !fwMacListed(info->mac)) {
-      Serial.printf("MAC-Filter: %s abgewiesen\n", macToString(info->mac).c_str());
+      Serial.printf(CT("MAC-Filter: %s abgewiesen\n", "MAC filter: %s rejected\n"), macToString(info->mac).c_str());
       esp_wifi_deauth_sta(info->aid);
       return;
     }
@@ -2562,10 +2611,10 @@ void onApStaEvent(void *argument, esp_event_base_t eventBase, int32_t eventId, v
     }
     portEXIT_CRITICAL(&fwLock);
     noteClientConnected(info->mac);
-    Serial.printf("WLAN-Geraet verbunden: %s\n", macToString(info->mac).c_str());
+    Serial.printf(CT("WLAN-Geraet verbunden: %s\n", "WiFi device connected: %s\n"), macToString(info->mac).c_str());
   } else if (eventId == WIFI_EVENT_AP_STADISCONNECTED) {
     const wifi_event_ap_stadisconnected_t *info = static_cast<const wifi_event_ap_stadisconnected_t *>(eventData);
-    Serial.printf("WLAN-Geraet getrennt: %s (Grund %d)\n", macToString(info->mac).c_str(), info->reason);
+    Serial.printf(CT("WLAN-Geraet getrennt: %s (Grund %d)\n", "WiFi device disconnected: %s (reason %d)\n"), macToString(info->mac).c_str(), info->reason);
     portENTER_CRITICAL(&fwLock);
     for (int i = 0; i < FW_MAX_STATIONS; ++i) {
       if (apStationUsed[i] && memcmp(apStationMacs[i], info->mac, 6) == 0) apStationUsed[i] = false;
@@ -2761,7 +2810,7 @@ void onApDriverEvent(void *argument, esp_event_base_t eventBase, int32_t eventId
 void startApBridge() {
   apForwardQueue = xQueueCreate(AP_QUEUE_LEN, sizeof(ForwardFrame));
   if (apForwardQueue == nullptr || xTaskCreate(apForwardTask, "eth2ap", 3072, nullptr, tskIDLE_PRIORITY + 2, nullptr) != pdPASS) {
-    Serial.println("AP-Bridge: Warteschlange konnte nicht angelegt werden");
+    Serial.println(CT("AP-Bridge: Warteschlange konnte nicht angelegt werden", "AP bridge: queue could not be created"));
     return;
   }
   // Eigene Netzwerk-Schnittstelle mit DHCP-Client, damit das Webinterface im Heimnetz erreichbar ist
@@ -2783,22 +2832,22 @@ void startApBridge() {
     esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, &onUplinkIpEvent, nullptr);
   } else {
     ethernetNetif = nullptr;
-    Serial.println("AP-Bridge: Verwaltungs-Schnittstelle konnte nicht angelegt werden (kein Webinterface)");
+    Serial.println(CT("AP-Bridge: Verwaltungs-Schnittstelle konnte nicht angelegt werden (kein Webinterface)", "AP bridge: management interface could not be created (no web interface)"));
   }
   // Empfang: alle Frames zuerst an onUplinkFrame (ersetzt den Eingang, den esp_netif_attach gesetzt hat)
   if (esp_eth_update_input_path(ethernetHandle, onUplinkFrame, nullptr) != ESP_OK) {
-    Serial.println("AP-Bridge: Ethernet-Empfang konnte nicht umgeleitet werden");
+    Serial.println(CT("AP-Bridge: Ethernet-Empfang konnte nicht umgeleitet werden", "AP bridge: Ethernet receive could not be redirected"));
     return;
   }
   bool promiscuous = true;
   esp_eth_ioctl(ethernetHandle, ETH_CMD_S_PROMISCUOUS, &promiscuous);
   if (esp_eth_start(ethernetHandle) != ESP_OK) {
-    Serial.println("AP-Bridge: Ethernet konnte nicht eingeschaltet werden");
+    Serial.println(CT("AP-Bridge: Ethernet konnte nicht eingeschaltet werden", "AP bridge: Ethernet could not be started"));
     return;
   }
   ethernetLanReady = true;
-  Serial.printf("AP-Bridge: WLAN-Geraete bekommen ihre Adressen direkt vom Router. Webinterface: http://%s.fritz.box bzw. IP vom Router\n", BRIDGE_HOSTNAME);
-  Serial.println("Notfall-Reset: Stromversorgung 3x hintereinander kurz (unter 10 s) aus- und wieder einschalten.");
+  Serial.printf(CT("AP-Bridge: WLAN-Geraete bekommen ihre Adressen direkt vom Router. Webinterface: http://%s.fritz.box bzw. IP vom Router\n", "AP bridge: WiFi devices get their addresses directly from the router. Web interface: http://%s.fritz.box or the IP from the router\n"), BRIDGE_HOSTNAME);
+  Serial.println(CT("Notfall-Reset: Stromversorgung 3x hintereinander kurz (unter 10 s) aus- und wieder einschalten.", "Emergency reset: switch the power off and on 3 times in a row, each under 10 s."));
 }
 
 
@@ -3011,7 +3060,7 @@ void saveFirewall() {
   fwEnabled = enabled;
   portEXIT_CRITICAL(&fwLock);
   fwSave();
-  Serial.printf("Firewall gespeichert: %s, %d Regeln\n", fwEnabled ? "aktiv" : "aus", fwRuleCount);
+  Serial.printf(CT("Firewall gespeichert: %s, %d Regeln\n", "Firewall saved: %s, %d rules\n"), fwEnabled ? CT("aktiv", "active") : "aus", fwRuleCount);
 
   webServer.send(200, "text/html; charset=utf-8", pageHeader(T("Gespeichert", "Saved")) + "<h1>" + T("Firewall gespeichert", "Firewall saved") + "</h1><p>" +
     (fwEnabled ? T("Die Firewall ist aktiv. Die Regeln gelten sofort, ein Neustart ist nicht n&ouml;tig.", "The firewall is enabled. The rules apply immediately, no restart needed.")
@@ -3046,12 +3095,12 @@ void onEthernetEvent(void *argument, esp_event_base_t eventBase, int32_t eventId
     ethernetLinkSinceMs = millis();
     ethernetLinkUp = true;
     if (bridgeMode == MODE_NAT) ethernetServicesPending = true;
-    Serial.printf("Ethernet-Kabel verbunden (%d Mbit/s, %s)\n", ethernetSpeedMbit, ethernetFullDuplex ? "Vollduplex" : "Halbduplex");
+    Serial.printf(CT("Ethernet-Kabel verbunden (%d Mbit/s, %s)\n", "Ethernet cable connected (%d Mbit/s, %s)\n"), ethernetSpeedMbit, ethernetFullDuplex ? CT("Vollduplex", "full duplex") : CT("Halbduplex", "half duplex"));
   } else if (eventId == ETHERNET_EVENT_DISCONNECTED) {
     ethernetLinkUp = false;
     if (bridgeMode == MODE_NAT) ethernetLanReady = false;
     clearLanClients();  // im Bridge-Modus darf danach ein anderes Geraet angesteckt werden
-    Serial.println("Ethernet-Kabel getrennt");
+    Serial.println(CT("Ethernet-Kabel getrennt", "Ethernet cable disconnected"));
   } else if (eventId == ETHERNET_EVENT_STOP) {
     ethernetLanReady = false;
   }
@@ -3063,7 +3112,7 @@ void onIpEvent(void *argument, esp_event_base_t eventBase, int32_t eventId, void
   const ip_event_ap_staipassigned_t *info = static_cast<const ip_event_ap_staipassigned_t *>(eventData);
   if (ethernetNetif == nullptr || info->esp_netif != ethernetNetif) return;
   rememberLanClient(info->mac, info->ip.addr);
-  Serial.printf("LAN-Geraet %s hat " IPSTR " bekommen\n", macToString(info->mac).c_str(), IP2STR(&info->ip));
+  Serial.printf(CT("LAN-Geraet %s hat " IPSTR " bekommen\n", "LAN device %s got " IPSTR "\n"), macToString(info->mac).c_str(), IP2STR(&info->ip));
 }
 
 // Bridge-Modus: WLAN-Treiber-Ereignisse. Wird NACH den Standard-Handlern von ESP-IDF aufgerufen.
@@ -3083,7 +3132,7 @@ void onWifiDriverEvent(void *argument, esp_event_base_t eventBase, int32_t event
 void onNetworkEvent(WiFiEvent_t event) {
   if (event == ARDUINO_EVENT_WIFI_STA_CONNECTED && bridgeMode == MODE_BRIDGE) {
     wifiConnected = true;
-    Serial.println("WLAN verbunden (Bridge-Modus)");
+    Serial.println(CT("WLAN verbunden (Bridge-Modus)", "WiFi connected (bridge mode)"));
   } else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP && bridgeMode == MODE_NAT) {
     wifiConnected = true;
     Serial.print("Router-IP: ");
@@ -3107,7 +3156,7 @@ bool installEthernetDriver() {
   bus.quadwp_io_num = -1;
   bus.quadhd_io_num = -1;
   if (spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO) != ESP_OK) {
-    Serial.println("SPI-Bus fuer den W5500 konnte nicht gestartet werden");
+    Serial.println(CT("SPI-Bus fuer den W5500 konnte nicht gestartet werden", "SPI bus for the W5500 could not be started"));
     return false;
   }
   gpio_install_isr_service(0);
@@ -3134,7 +3183,7 @@ bool installEthernetDriver() {
   ethConfig.check_link_period_ms = 2000;
 
   if (phy == nullptr || mac == nullptr || esp_eth_driver_install(&ethConfig, &ethernetHandle) != ESP_OK) {
-    Serial.println("W5500-Treiber konnte nicht gestartet werden");
+    Serial.println(CT("W5500-Treiber konnte nicht gestartet werden", "W5500 driver could not be started"));
     return false;
   }
   // Der W5500 hat keine eigene MAC-Adresse: die vom ESP32 abgeleitete Ethernet-Adresse setzen
@@ -3167,7 +3216,7 @@ bool installEthernetDriver() {
   ethConfig.check_link_period_ms = 2000;
 
   if (phy == nullptr || mac == nullptr || esp_eth_driver_install(&ethConfig, &ethernetHandle) != ESP_OK) {
-    Serial.println("LAN8720-Treiber konnte nicht gestartet werden");
+    Serial.println(CT("LAN8720-Treiber konnte nicht gestartet werden", "LAN8720 driver could not be started"));
     return false;
   }
   esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &onEthernetEvent, nullptr);
@@ -3192,11 +3241,11 @@ void startNatLan() {
   config.stack = ESP_NETIF_NETSTACK_DEFAULT_ETH;
   ethernetNetif = esp_netif_new(&config);
   if (ethernetNetif == nullptr) {
-    Serial.println("Ethernet-LAN-Schnittstelle konnte nicht angelegt werden");
+    Serial.println(CT("Ethernet-LAN-Schnittstelle konnte nicht angelegt werden", "Ethernet LAN interface could not be created"));
     return;
   }
   if (esp_netif_attach(ethernetNetif, esp_eth_new_netif_glue(ethernetHandle)) != ESP_OK) {
-    Serial.println("Ethernet-LAN konnte nicht mit dem Netzwerk verbunden werden");
+    Serial.println(CT("Ethernet-LAN konnte nicht mit dem Netzwerk verbunden werden", "Ethernet LAN could not be attached to the network"));
     return;
   }
   // Empfang ueber die Firewall leiten (ersetzt den Eingang, den esp_netif_attach gesetzt hat)
@@ -3212,10 +3261,10 @@ void startNatLan() {
   esp_netif_set_dns_info(ethernetNetif, ESP_NETIF_DNS_MAIN, &dns);
   esp_event_handler_register(IP_EVENT, IP_EVENT_AP_STAIPASSIGNED, &onIpEvent, nullptr);
   if (esp_eth_start(ethernetHandle) != ESP_OK) {
-    Serial.println("Ethernet-LAN konnte nicht eingeschaltet werden");
+    Serial.println(CT("Ethernet-LAN konnte nicht eingeschaltet werden", "Ethernet LAN could not be started"));
     return;
   }
-  Serial.println("NAT-Modus: Ethernet-LAN gestartet, warte auf Kabel ...");
+  Serial.println(CT("NAT-Modus: Ethernet-LAN gestartet, warte auf Kabel ...", "NAT mode: Ethernet LAN started, waiting for cable ..."));
   startLanServices();
 }
 
@@ -3226,38 +3275,38 @@ void startLanServices() {
 
   esp_err_t result = esp_netif_dhcps_start(ethernetNetif);
   if (result != ESP_OK && result != ESP_ERR_ESP_NETIF_DHCP_ALREADY_STARTED) {
-    Serial.printf("DHCP-Server konnte nicht gestartet werden: 0x%x\n", static_cast<unsigned>(result));
+    Serial.printf(CT("DHCP-Server konnte nicht gestartet werden: 0x%x\n", "DHCP server could not be started: 0x%x\n"), static_cast<unsigned>(result));
     ethernetLanReady = false;
     return;
   }
   esp_netif_dhcp_status_t status;
   if (esp_netif_dhcps_get_status(ethernetNetif, &status) == ESP_OK && status == ESP_NETIF_DHCP_STARTED) {
-    if (!ethernetLanReady) Serial.println("Ethernet-LAN: 192.168.50.1, DHCP-Server laeuft");
+    if (!ethernetLanReady) Serial.println(CT("Ethernet-LAN: 192.168.50.1, DHCP-Server laeuft", "Ethernet LAN: 192.168.50.1, DHCP server running"));
     ethernetLanReady = true;
   }
 
   result = esp_netif_napt_enable(ethernetNetif);
-  if (result != ESP_OK) Serial.printf("Internetfreigabe konnte nicht aktiviert werden: 0x%x\n", static_cast<unsigned>(result));
+  if (result != ESP_OK) Serial.printf(CT("Internetfreigabe konnte nicht aktiviert werden: 0x%x\n", "Internet sharing could not be enabled: 0x%x\n"), static_cast<unsigned>(result));
 }
 
 void startBridgeLan() {
   // Kein TCP/IP-Stack am Ethernet: alle Frames gehen direkt an onLanFrame().
   if (esp_eth_update_input_path(ethernetHandle, onLanFrame, nullptr) != ESP_OK) {
-    Serial.println("Bridge: Ethernet-Empfang konnte nicht umgeleitet werden");
+    Serial.println(CT("Bridge: Ethernet-Empfang konnte nicht umgeleitet werden", "Bridge: Ethernet receive could not be redirected"));
     return;
   }
   // Promiscuous: auch Frames an die MAC des Routers annehmen (nicht nur an die eigene).
   bool promiscuous = true;
   if (esp_eth_ioctl(ethernetHandle, ETH_CMD_S_PROMISCUOUS, &promiscuous) != ESP_OK) {
-    Serial.println("Bridge: Promiscuous-Modus konnte nicht aktiviert werden");
+    Serial.println(CT("Bridge: Promiscuous-Modus konnte nicht aktiviert werden", "Bridge: promiscuous mode could not be enabled"));
     return;
   }
   if (esp_eth_start(ethernetHandle) != ESP_OK) {
-    Serial.println("Bridge: Ethernet konnte nicht eingeschaltet werden");
+    Serial.println(CT("Bridge: Ethernet konnte nicht eingeschaltet werden", "Bridge: Ethernet could not be started"));
     return;
   }
   ethernetLanReady = true;
-  Serial.printf("Bridge-Modus: Ethernet <-> WLAN, Geraet erscheint im Router als %s\n", macToString(staMac).c_str());
+  Serial.printf(CT("Bridge-Modus: Ethernet <-> WLAN, Geraet erscheint im Router als %s\n", "Bridge mode: Ethernet <-> WiFi, device appears in the router as %s\n"), macToString(staMac).c_str());
 }
 
 // ---------------------------------------------------------------------------
@@ -3354,20 +3403,20 @@ void displayBegin() {
     tftSettings.invert = preferences.getBool("tft_inv", preset.invert);
     tftSettings.rotate180 = displayFlip;
     if (!tftDev.begin(tftSettings, DISP_PIN_A, DISP_PIN_B, TFT_DC_PIN, TFT_CS_PIN, TFT_RST_PIN, tftBacklightPin ? TFT_BL_PIN : -1)) {
-      Serial.println("TFT-Display konnte nicht gestartet werden (zu wenig Speicher?)");
+      Serial.println(CT("TFT-Display konnte nicht gestartet werden (zu wenig Speicher?)", "TFT display could not be started (not enough memory?)"));
       return;
     }
     gfx = &tftDev;
     tftDev.setPalette(displayModeColor());
-    Serial.printf("TFT-Display ST7735 %dx%d (SPI) gestartet\n", tftSettings.width, tftSettings.height);
+    Serial.printf(CT("TFT-Display ST7735 %dx%d (SPI) gestartet\n", "TFT display ST7735 %dx%d (SPI) started\n"), tftSettings.width, tftSettings.height);
   } else {
     if (!oledDev.begin(DISP_PIN_B, DISP_PIN_A)) {
-      Serial.println("Kein OLED-Display gefunden (optional: SDA GPIO33, SCL GPIO32)");
+      Serial.println(CT("Kein OLED-Display gefunden (optional: SDA GPIO33, SCL GPIO32)", "No OLED display found (optional: SDA GPIO33, SCL GPIO32)"));
       return;
     }
     oledDev.rotate180(displayFlip);
     gfx = &oledDev;
-    Serial.printf("OLED-Display gefunden (I2C-Adresse 0x%02X)\n", oledDev.address());
+    Serial.printf(CT("OLED-Display gefunden (I2C-Adresse 0x%02X)\n", "OLED display found (I2C address 0x%02X)\n"), oledDev.address());
   }
   gfx->setBrightness(displayBrightness);
   if (!displayOn) gfx->power(false);
@@ -3862,7 +3911,7 @@ void buttonLoop() {
     displayOn = !displayOn;
     preferences.putBool("disp_on", displayOn);
     if (displayOn) displayWake();
-    Serial.printf("Taster: Display %s\n", displayOn ? "an" : "aus");
+    Serial.printf(CT("Taster: Display %s\n", "Button: display %s\n"), displayOn ? "an" : "aus");
   }
   if (!raw && pressed) {
     pressed = false;
@@ -4460,9 +4509,6 @@ void vmonBegin() {
   analogSetPinAttenuation(VMON_PIN, ADC_11db);  // Messbereich bis ca. 3,1 V
 }
 
-bool consoleEnglish = true;  // Sprache der Konsole (Standard: Englisch), Einstellung "con_en"
-#define CT(de, en) (consoleEnglish ? (en) : (de))
-
 const char *resetReasonText(esp_reset_reason_t reason) {
   switch (reason) {
     case ESP_RST_POWERON: return CT("Stromversorgung eingeschaltet", "power on");
@@ -4599,7 +4645,7 @@ void printSystemStatus() {
   const String ip = isApMode() ? displayUplinkIp() : (wifiConnected && bridgeMode == MODE_NAT ? WiFi.localIP().toString() : String(CT("192.168.4.1 (Setup-WLAN)", "192.168.4.1 (setup WiFi)")));
   printRow(CT("Webinterface", "Web interface"), ip.isEmpty() ? String(CT("wartet auf IP", "waiting for IP")) : String("http://") + ip);
   printRow("Display", gfx == nullptr ? String(CT("keins", "none")) : gfx->isColor() ? String("TFT ST7735 ") + String(gfx->width()) + "x" + String(gfx->height()) : String("OLED 128x64"));
-  con.println(CT(" Befehle: help (zeigt alle), status, tasks, mode, ap, wifi, vmon, diag, reboot", " Commands: help (shows all), menu, status, tasks, mode, ap, wifi, vmon, diag, lang, reboot"));
+  con.println(CT(" Befehle: help (zeigt alle), menu, status, tasks, mode, ap, wifi, vmon, diag, lang, reboot", " Commands: help (shows all), menu, status, tasks, mode, ap, wifi, vmon, diag, lang, reboot"));
   con.println();
 }
 
@@ -4840,7 +4886,7 @@ uint8_t pickApChannel() {
   for (uint8_t c : {1, 6, 11}) {
     if (load[c] < load[best]) best = c;
   }
-  Serial.printf("AP-Kanal: %d Netze gefunden, Last Kanal 1: %.0f, 6: %.0f, 11: %.0f -> Kanal %d\n", found, load[1], load[6], load[11], best);
+  Serial.printf(CT("AP-Kanal: %d Netze gefunden, Last Kanal 1: %.0f, 6: %.0f, 11: %.0f -> Kanal %d\n", "AP channel: %d networks found, load channel 1: %.0f, 6: %.0f, 11: %.0f -> channel %d\n"), found, load[1], load[6], load[11], best);
   WiFi.scanDelete();
   return best;
 }
@@ -5006,7 +5052,7 @@ void apiKick() {
     webServer.send(404, "application/json", "{\"error\":\"not connected\"}");
     return;
   }
-  Serial.printf("WLAN-Geraet abgemeldet (Home Assistant): %s\n", webServer.arg("mac").c_str());
+  Serial.printf(CT("WLAN-Geraet abgemeldet (Home Assistant): %s\n", "WiFi device disconnected (Home Assistant): %s\n"), webServer.arg("mac").c_str());
   webServer.send(200, "application/json", "{\"kicked\":true}");
 }
 
@@ -5024,7 +5070,7 @@ void apiBlock() {
     webServer.send(507, "application/json", "{\"error\":\"list full\"}");
     return;
   }
-  Serial.printf("WLAN-Geraet %s (Home Assistant): %s\n", on ? "gesperrt" : "entsperrt", webServer.arg("mac").c_str());
+  Serial.printf(CT("WLAN-Geraet %s (Home Assistant): %s\n", "WiFi device %s (Home Assistant): %s\n"), on ? CT("gesperrt", "blocked") : CT("entsperrt", "unblocked"), webServer.arg("mac").c_str());
   apiState();
 }
 
@@ -5066,7 +5112,7 @@ void mqttLoop() {
     mqttNextTryMs = now + 20000;
     if (mqtt.connect(mqttHost.c_str(), mqttPort, mqttNodeId, mqttUser, mqttPass, mqttBase + "/status", "offline")) {
       mqttStatus = "verbunden";
-      Serial.printf("Home Assistant: MQTT verbunden mit %s:%u\n", mqttHost.c_str(), mqttPort);
+      Serial.printf(CT("Home Assistant: MQTT verbunden mit %s:%u\n", "Home Assistant: MQTT connected to %s:%u\n"), mqttHost.c_str(), mqttPort);
       mqtt.setCallback(mqttOnMessage);
       mqtt.subscribe(mqttBase + "/display/set");
       mqtt.subscribe(mqttBase + "/restart/set");
@@ -5077,7 +5123,7 @@ void mqttLoop() {
     } else {
       mqttStatus = "Verbindung fehlgeschlagen";
       const int err = mqtt.lastError;
-      Serial.printf("Home Assistant: MQTT-Verbindung zu %s:%u fehlgeschlagen (%s)\n", mqttHost.c_str(), mqttPort,
+      Serial.printf(CT("Home Assistant: MQTT-Verbindung zu %s:%u fehlgeschlagen (%s)\n", "Home Assistant: MQTT connection to %s:%u failed (%s)\n"), mqttHost.c_str(), mqttPort,
         err == 1 ? "Broker nicht erreichbar" : err == 0 ? "keine Antwort des Brokers" : err == 0x15 ? "Benutzer/Passwort abgelehnt" : err == 0x14 ? "Benutzer/Passwort falsch" : "vom Broker abgelehnt");
     }
     return;
@@ -5140,7 +5186,7 @@ void saveMqtt() {
   if (mqtt.connected()) mqtt.publish(mqttBase + "/status", "offline", true);
   mqtt.stop();  // neu verbinden mit den neuen Einstellungen
   mqttNextTryMs = 0;
-  Serial.printf("Home Assistant: MQTT %s (%s:%u)\n", mqttEnabled ? "an" : "aus", mqttHost.c_str(), mqttPort);
+  Serial.printf(CT("Home Assistant: MQTT %s (%s:%u)\n", "Home Assistant: MQTT %s (%s:%u)\n"), mqttEnabled ? "an" : "aus", mqttHost.c_str(), mqttPort);
   redirectHome();
 }
 
@@ -5157,7 +5203,7 @@ void setup() {
   const esp_reset_reason_t bootReason = esp_reset_reason();
   uint8_t quickBoots = preferences.getUChar("boots", 0);
   quickBoots = (bootReason == ESP_RST_POWERON || bootReason == ESP_RST_BROWNOUT) ? quickBoots + 1 : 0;
-  Serial.printf("Notfall-Reset: Start %d von 3 (Grund: %s)\n", quickBoots, resetReasonText(bootReason));
+  Serial.printf(CT("Notfall-Reset: Start %d von 3 (Grund: %s)\n", "Emergency reset: start %d of 3 (reason: %s)\n"), quickBoots, resetReasonText(bootReason));
   if (quickBoots >= 3) {
     // Werkseinstellung: Betriebsart, Router-WLAN, Firewall, Passwoerter, Namen. Erhalten bleibt, was die
     // angeschlossene Hardware beschreibt (Displaytyp und -ausrichtung, Spannungsmessung); sonst bleibt das Display nach dem Reset dunkel.
@@ -5174,7 +5220,7 @@ void setup() {
     if (keptRatioValid) preferences.putFloat("vmon_ratio", keptRatio);
     quickBoots = 0;
     recoveryTriggered = true;
-    Serial.println("Notfall-Reset: alle Einstellungen auf Werkseinstellung zurueckgesetzt (NAT, Einrichtungs-WLAN)");
+    Serial.println(CT("Notfall-Reset: alle Einstellungen auf Werkseinstellung zurueckgesetzt (NAT, Einrichtungs-WLAN)", "Emergency reset: all settings restored to factory defaults (NAT, setup WiFi)"));
   }
   preferences.putUChar("boots", quickBoots);
   bootCounterClearAtMs = millis() + 10000;
@@ -5184,7 +5230,7 @@ void setup() {
   mqttLoad();
   blockLoad();
   diagIntervalMs = static_cast<uint32_t>(preferences.getUShort("diag_s", 0)) * 1000;
-  if (esp_reset_reason() == ESP_RST_BROWNOUT) Serial.println("ACHTUNG: Letzter Neustart durch Unterspannung (Brownout) - Netzteil und Kabel pruefen!");
+  if (esp_reset_reason() == ESP_RST_BROWNOUT) Serial.println(CT("ACHTUNG: Letzter Neustart durch Unterspannung (Brownout) - Netzteil und Kabel pruefen!", "WARNING: Last restart caused by undervoltage (brownout) - check power supply and cable!"));
   displayBegin();
   timeBegin();
   if (preferences.isKey("web_hash") && preferences.isKey("web_salt")) {
@@ -5192,7 +5238,7 @@ void setup() {
     webPassSalt = prefString("web_salt", "");
     if (webPassHash.length() != 64) webPassHash = "";
   }
-  Serial.println(webPasswordSet() ? "Webinterface: Passwortschutz aktiv" : "Webinterface: ohne Passwort");
+  Serial.println(webPasswordSet() ? CT("Webinterface: Passwortschutz aktiv", "Web interface: password protection on") : CT("Webinterface: ohne Passwort", "Web interface: no password"));
   routerSsid = prefString("ssid", "");
   routerPassword = prefString("password", "");
   apSsid = prefString("ap_ssid", SETUP_AP_SSID);
@@ -5209,7 +5255,7 @@ void setup() {
   printStartInfo();
   const char *modeNames[] = {"NAT", "Bridge", "Access Point (NAT)", "Access Point (Bridge)"};
   Serial.printf("%s, Firmware %s\n", PRODUCT_NAME, FIRMWARE_VERSION);
-  Serial.printf("Betriebsart: %s\n", modeNames[bridgeMode]);
+  Serial.printf(CT("Betriebsart: %s\n", "Mode: %s\n"), modeNames[bridgeMode]);
 
   const char *apPassword = setupApPassword.isEmpty() ? nullptr : setupApPassword.c_str();
   if (isApMode()) {
@@ -5254,7 +5300,7 @@ void setup() {
     // WLAN ein normales Netz fuer Geraete, dort muss DNS ganz normal funktionieren.
     dnsServer.setErrorReplyCode(DNSReplyCode::NoError);
     captivePortal = dnsServer.start(53, "*", IPAddress(192, 168, 4, 1));
-    if (captivePortal) Serial.println("Captive Portal aktiv: Einrichtungsseite oeffnet sich nach dem Verbinden automatisch");
+    if (captivePortal) Serial.println(CT("Captive Portal aktiv: Einrichtungsseite oeffnet sich nach dem Verbinden automatisch", "Captive portal active: the setup page opens automatically after connecting"));
     esp_wifi_get_mac(WIFI_IF_STA, staMac);
     if (bridgeMode == MODE_BRIDGE) {
       // Nach WiFi.mode() registrieren, damit dieser Handler nach denen von ESP-IDF/Arduino laeuft.
@@ -5262,11 +5308,11 @@ void setup() {
     }
   }
   if (setupApPassword.isEmpty() && apOpenChosen) {
-    Serial.println("WARNUNG: WLAN der Bridge ist bewusst OFFEN (ohne Passwort, unverschluesselt).");
+    Serial.println(CT("WARNUNG: WLAN der Bridge ist bewusst OFFEN (ohne Passwort, unverschluesselt).", "WARNING: The bridge WiFi is OPEN on purpose (no password, unencrypted)."));
   } else if (setupApPassword.isEmpty()) {
-    Serial.println("WARNUNG: WLAN der Bridge ist OFFEN (kein Passwort). Bitte im Webinterface ein Passwort festlegen.");
+    Serial.println(CT("WARNUNG: WLAN der Bridge ist OFFEN (kein Passwort). Bitte im Webinterface ein Passwort festlegen.", "WARNING: The bridge WiFi is OPEN (no password). Please set a password in the web interface."));
   } else if (setupApPassword == SETUP_AP_PASSWORD) {
-    Serial.println("Hinweis: WLAN der Bridge nutzt noch das Standard-Passwort");
+    Serial.println(CT("Hinweis: WLAN der Bridge nutzt noch das Standard-Passwort", "Note: The bridge WiFi still uses the default password"));
   }
 
   // Alle Seiten ausser Anmeldung und Sprachwahl sind bei gesetztem Passwort geschuetzt
@@ -5313,7 +5359,7 @@ void setup() {
     connectToRouter();
     scheduleReconnect();
   }
-  if (bridgeMode != MODE_AP_BRIDGE) Serial.println("Webinterface: http://192.168.4.1");
+  if (bridgeMode != MODE_AP_BRIDGE) Serial.println(CT("Webinterface: http://192.168.4.1", "Web interface: http://192.168.4.1"));
   timeStart();  // Uhrzeit per NTP, sobald der Netzwerk-Stack laeuft
 }
 
@@ -5323,13 +5369,13 @@ void setup() {
 void restartEthernet(const char *reason) {
   lanRestarts = lanRestarts + 1;
   lanTxConsecFail = 0;
-  Serial.printf("!! Ethernet: %s (RAM frei %u, min. %u, Sendefehler %u, zuletzt 0x%x) - Ethernet wird neu gestartet\n", reason,
+  Serial.printf(CT("!! Ethernet: %s (RAM frei %u, min. %u, Sendefehler %u, zuletzt 0x%x) - Ethernet wird neu gestartet\n", "!! Ethernet: %s (RAM free %u, min. %u, send errors %u, last 0x%x) - restarting Ethernet\n"), reason,
                 static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMinFreeHeap()), static_cast<unsigned>(lanTxFails), lanTxLastError);
   esp_eth_stop(ethernetHandle);
   bool promiscuous = true;
   esp_eth_ioctl(ethernetHandle, ETH_CMD_S_PROMISCUOUS, &promiscuous);
   if (esp_eth_start(ethernetHandle) == ESP_OK) ethernetLanReady = true;
-  else Serial.println("!! Ethernet konnte nicht neu gestartet werden");
+  else Serial.println(CT("!! Ethernet konnte nicht neu gestartet werden", "!! Ethernet could not be restarted"));
 }
 
 void checkLanStall() {
@@ -5346,7 +5392,7 @@ void checkLanStall() {
     // Ethernet-Neustart setzt die Sende-DMA nicht zurueck: faellt es danach erneut aus, hilft nur ein Neustart des ESP
     static uint32_t lastTxRestartMs = 0;
     if (lastTxRestartMs != 0 && millis() - lastTxRestartMs < 30000) {
-      Serial.println("!! Ethernet: Senden faellt nach Neustart erneut aus - ESP wird neu gestartet");
+      Serial.println(CT("!! Ethernet: Senden faellt nach Neustart erneut aus - ESP wird neu gestartet", "!! Ethernet: sending fails again after restart - restarting the ESP"));
       Serial.flush();
       delay(100);
       ESP.restart();

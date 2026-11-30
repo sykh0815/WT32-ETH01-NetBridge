@@ -13,6 +13,14 @@ Version numbers follow the scheme **MAJOR.MINOR.PATCH**:
 The current version is defined in `src/main.cpp` (`FIRMWARE_VERSION`) and shown in the web
 interface and the serial output.
 
+## [3.35.0] – 2026-11-30
+
+- **Web interface: command list in the console.** The "Console" section now lists all commands in clear groups
+  (information, menu and language, network, system) with a short description. A click puts the command in the input;
+  commands without parameters (marked ▶) run immediately.
+- **Console language complete.** The log lines (Ethernet, WiFi, firewall, emergency reset, Home Assistant, diag line …)
+  now follow `lang de|en` as well (default: English). The command line at the end of `status` lists `menu` and `lang`.
+
 ## [3.34.2] – 2026-11-30
 
 - **Console: remaining German texts translated.** Reason of the last start, "cores" in the chip line, the CPU bar messages and the error messages of `ap` (name/password) now follow the console language.
