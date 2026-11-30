@@ -169,7 +169,7 @@ constexpr char PRODUCT_NAME[] = "WT32-ETH01 NetBridge";
 constexpr char BRIDGE_HOSTNAME[] = "wt32-eth01-netbridge";  // Name im Router (z. B. http://wt32-eth01-netbridge.fritz.box)
 constexpr char SETUP_AP_SSID[] = "WT32-ETH01-NetBridge-Setup";
 #endif
-constexpr char FIRMWARE_VERSION[] = "3.33.0";
+constexpr char FIRMWARE_VERSION[] = "3.33.1";
 // Fruehere Standardnamen des Einrichtungs-WLANs: gespeichert = nie selbst geaendert -> neuer Standardname
 const char *const OLD_SETUP_AP_SSIDS[] = {"WT32-NetBridge-Setup", "WT32-Bridge-Setup"};
 // Standard-Passwort des Einrichtungs-WLANs. Leer = offenes WLAN beim ersten Start; das Webinterface
@@ -1137,11 +1137,12 @@ inline const char *T(const char *de, const char *en) { return uiEnglish ? en : d
 
 // Sprache aus Cookie "lang" (vom Umschalter gesetzt), sonst aus dem Browser (Accept-Language)
 void detectLanguage() {
+  // Konsole/Menue: feste Sprache (0 = aus, 1 = Deutsch, 2 = English); der DE/EN-Schalter im Webinterface hebt sie auf
+  const uint8_t fixedLanguage = preferences.getUChar("lang_def", 0);
+  if (fixedLanguage) { uiEnglish = fixedLanguage == 2; return; }
   const String cookie = webServer.header("Cookie");
   if (cookie.indexOf("lang=en") >= 0) { uiEnglish = true; return; }
   if (cookie.indexOf("lang=de") >= 0) { uiEnglish = false; return; }
-  const uint8_t fixedLanguage = preferences.getUChar("lang_def", 0);  // Konsole/Menue: 0 = Browser, 1 = Deutsch, 2 = English
-  if (fixedLanguage) { uiEnglish = fixedLanguage == 2; return; }
   String accept = webServer.header("Accept-Language");
   accept.toLowerCase();
   uiEnglish = !accept.startsWith("de");
@@ -1150,6 +1151,7 @@ void detectLanguage() {
 // /lang?l=de oder /lang?l=en: Sprache fuer ein Jahr im Browser merken und zur Startseite
 void setLanguage() {
   const bool english = webServer.arg("l") == "en";
+  preferences.putUChar("lang_def", 0);  // Wahl im Browser gilt wieder
   webServer.sendHeader("Set-Cookie", english ? "lang=en; Path=/; Max-Age=31536000" : "lang=de; Path=/; Max-Age=31536000");
   webServer.sendHeader("Location", "/");
   webServer.send(302, "text/plain", "");

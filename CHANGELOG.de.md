@@ -14,6 +14,10 @@ Die Versionsnummern folgen dem Schema **MAJOR.MINOR.PATCH**:
 Die aktuelle Version steht in `src/main.cpp` (`FIRMWARE_VERSION`) und wird im Webinterface und in
 der seriellen Ausgabe angezeigt.
 
+## [3.33.1] – 30.11.2026
+
+- **Menü: Sprache.** Die im Menü gewählte Sprache wirkt jetzt auch, wenn der Browser schon per DE/EN-Schalter eine Sprache (Cookie) gespeichert hat; der Schalter im Webinterface hebt die feste Sprache wieder auf.
+
 ## [3.33.0] – 30.11.2026
 
 - **Menü: WLAN-Scan.** Unter „WLAN“ sucht Punkt 4 nach Netzen (Stärke, Kanal, offen/gesichert) und setzt das gewählte

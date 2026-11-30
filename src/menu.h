@@ -506,7 +506,7 @@ void menuLanguage() {
   const uint8_t fixed = preferences.getUChar("lang_def", 0);
   con.printf("\n--- Sprache / Language ---\n Standard fuer Webinterface: %s\n Display: %s\n", fixed == 1 ? "Deutsch" : fixed == 2 ? "English" : "automatisch (Browser)", displayEnglish ? "English" : "Deutsch");
   con.println(" 1 automatisch (Sprache des Browsers)\n 2 Deutsch\n 3 English\n 0 zurueck");
-  con.println(" Die Wahl im Webinterface (DE/EN-Schalter) hat pro Browser Vorrang.");
+  con.println(" Die feste Sprache (2/3) gilt fuer alle Browser, bis dort der DE/EN-Schalter benutzt wird.");
   menuKey("Auswahl: ", [](const String &in) {
     const int n = in.toInt();
     if (in == "0") return menuMain();

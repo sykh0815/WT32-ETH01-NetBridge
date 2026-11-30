@@ -13,6 +13,10 @@ Version numbers follow the scheme **MAJOR.MINOR.PATCH**:
 The current version is defined in `src/main.cpp` (`FIRMWARE_VERSION`) and shown in the web
 interface and the serial output.
 
+## [3.33.1] – 2026-11-30
+
+- **Menu: language.** The language chosen in the menu now also applies when the browser already stored a language (cookie) via the DE/EN switch; using the switch in the web interface cancels the fixed language again.
+
 ## [3.33.0] – 2026-11-30
 
 - **Menu: WiFi scan.** Item 4 under "WLAN" searches for networks (strength, channel, open/secured) and sets the chosen
