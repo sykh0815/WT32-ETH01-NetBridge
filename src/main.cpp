@@ -70,6 +70,10 @@ void resumeRouterConnection();
 void saveSettings();
 void saveMode();
 void runConsoleCommand(String line);
+bool menuActive();
+void menuInput(const String &in);
+void menuMain();
+bool setMacBlocked(const uint8_t *mac, bool on);
 void apiConsole();
 void saveApPassword();
 bool isValidWifiPassword(const String &password);
@@ -165,7 +169,7 @@ constexpr char PRODUCT_NAME[] = "WT32-ETH01 NetBridge";
 constexpr char BRIDGE_HOSTNAME[] = "wt32-eth01-netbridge";  // Name im Router (z. B. http://wt32-eth01-netbridge.fritz.box)
 constexpr char SETUP_AP_SSID[] = "WT32-ETH01-NetBridge-Setup";
 #endif
-constexpr char FIRMWARE_VERSION[] = "3.31.2";
+constexpr char FIRMWARE_VERSION[] = "3.32.0";
 // Fruehere Standardnamen des Einrichtungs-WLANs: gespeichert = nie selbst geaendert -> neuer Standardname
 const char *const OLD_SETUP_AP_SSIDS[] = {"WT32-NetBridge-Setup", "WT32-Bridge-Setup"};
 // Standard-Passwort des Einrichtungs-WLANs. Leer = offenes WLAN beim ersten Start; das Webinterface
@@ -4607,6 +4611,7 @@ void printTasks() {
 // Befehlsuebersicht der Konsole
 void printConsoleHelp() {
   con.println(" Befehle (Eingabe mit Enter, 115200 Baud):");
+  con.println("   menu (m)                 Textmenue fuer alle Einstellungen");
   con.println("   help                     diese Uebersicht");
   con.println("   status (s)               kompletter Systemstatus");
   con.println("   tasks (t)                Tasks mit CPU-Anteil und Stack");
@@ -4636,6 +4641,11 @@ void printStartInfo() {
 void runConsoleCommand(String line) {
   line.trim();
   const String raw = line;  // Gross-/Kleinschreibung fuer Namen und Passwoerter erhalten
+  if (menuActive()) {  // Textmenue: Eingabe geht an die aktuelle Menueseite (ohne Echo, wegen Passwoertern)
+    con.println();
+    menuInput(raw);
+    return;
+  }
   line.toLowerCase();
   if (line.isEmpty()) return;
   con.printf("\n> %s\n", line.c_str());  // eingegebenen Befehl anzeigen
@@ -4668,6 +4678,8 @@ void runConsoleCommand(String line) {
     preferences.putUShort("diag_s", static_cast<uint16_t>(seconds));
     if (seconds) con.printf("Statuszeile alle %ld s\n", seconds);
     else con.println("Statuszeile ausgeschaltet ('diag on' schaltet sie wieder ein)");
+  } else if (line == "menu" || line == "m") {
+    menuMain();
   } else if (line == "help" || line == "?") {
     printConsoleHelp();
   } else if (line == "ap" || line.startsWith("ap ")) {
@@ -4942,6 +4954,25 @@ void apiDisplay() {
   apiState();
 }
 
+// WLAN-Geraet sperren/entsperren (meldet ein verbundenes Geraet beim Sperren gleich ab); false = Liste voll
+bool setMacBlocked(const uint8_t *mac, bool on) {
+  int at = -1;
+  for (int i = 0; i < blockCount; ++i) if (memcmp(blockMacs[i], mac, 6) == 0) at = i;
+  if (on && at < 0) {
+    if (blockCount >= BLOCK_MAX) return false;
+    memcpy(blockMacs[blockCount++], mac, 6);
+  } else if (!on && at >= 0) {
+    memmove(blockMacs[at], blockMacs[at + 1], (blockCount - at - 1) * 6);
+    --blockCount;
+  }
+  // putBytes schreibt bei Laenge 0 nichts: leere Liste muss den Schluessel loeschen
+  if (blockCount > 0) preferences.putBytes("blk", blockMacs, blockCount * 6);
+  else preferences.remove("blk");
+  uint16_t aid = 0;
+  if (on && esp_wifi_ap_get_sta_aid(mac, &aid) == ESP_OK) esp_wifi_deauth_sta(aid);
+  return true;
+}
+
 // WLAN-Geraet abmelden (Access-Point-Modi): /api/kick?mac=aa:bb:cc:dd:ee:ff
 void apiKick() {
   unsigned m[6];
@@ -4970,24 +5001,11 @@ void apiBlock() {
   }
   for (int i = 0; i < 6; ++i) mac[i] = static_cast<uint8_t>(m[i]);
   const bool on = webServer.arg("on") == "1";
-  int at = -1;
-  for (int i = 0; i < blockCount; ++i) if (memcmp(blockMacs[i], mac, 6) == 0) at = i;
-  if (on && at < 0) {
-    if (blockCount >= BLOCK_MAX) {
-      webServer.send(507, "application/json", "{\"error\":\"list full\"}");
-      return;
-    }
-    memcpy(blockMacs[blockCount++], mac, 6);
-  } else if (!on && at >= 0) {
-    memmove(blockMacs[at], blockMacs[at + 1], (blockCount - at - 1) * 6);
-    --blockCount;
+  if (!setMacBlocked(mac, on)) {
+    webServer.send(507, "application/json", "{\"error\":\"list full\"}");
+    return;
   }
-  // putBytes schreibt bei Laenge 0 nichts: leere Liste muss den Schluessel loeschen
-  if (blockCount > 0) preferences.putBytes("blk", blockMacs, blockCount * 6);
-  else preferences.remove("blk");
   Serial.printf("WLAN-Geraet %s (Home Assistant): %s\n", on ? "gesperrt" : "entsperrt", webServer.arg("mac").c_str());
-  uint16_t aid = 0;
-  if (on && esp_wifi_ap_get_sta_aid(mac, &aid) == ESP_OK) esp_wifi_deauth_sta(aid);
   apiState();
 }
 
@@ -4995,6 +5013,8 @@ void apiRestart() {
   restartAtMs = millis() + 1000;
   webServer.send(200, "application/json", "{\"restart\":true}");
 }
+
+#include "menu.h"
 
 // Web-Konsole: fuehrt einen Konsolenbefehl aus und liefert die Ausgabe als Text
 void apiConsole() {

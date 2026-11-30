@@ -14,6 +14,16 @@ Die Versionsnummern folgen dem Schema **MAJOR.MINOR.PATCH**:
 Die aktuelle Version steht in `src/main.cpp` (`FIRMWARE_VERSION`) und wird im Webinterface und in
 der seriellen Ausgabe angezeigt.
 
+## [3.32.0] – 30.11.2026
+
+- **Textmenü in der Konsole.** `menu` (oder `m`) öffnet ein Menü mit nummerierten Seiten – in der seriellen Konsole und in
+  der Web-Konsole. Es bildet die Einstellungen des Webinterfaces ab: Status, Betriebsart, Router- und Bridge-WLAN,
+  Web-Passwort, Firewall (Schalter, Regeln, MAC-Liste), Display (Schalter, Helligkeit, Seite, Zeitzone, Nachtmodus),
+  MQTT/Home Assistant, WLAN-Geräte abmelden/sperren, Spannungsmessung, Statuszeile, Tasks und Neustart.
+  Eingaben werden mit `-` abgebrochen, `0` geht eine Ebene zurück. Passwörter erscheinen nicht im Befehlsecho.
+- Intern: Sperren/Entsperren von WLAN-Geräten in einer gemeinsamen Funktion (Webinterface und Menü).
+- Noch nicht im Menü: WLAN-Scan, Sprache.
+
 ## [3.31.2] – 27.11.2026
 
 ### Geändert

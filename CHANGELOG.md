@@ -13,6 +13,16 @@ Version numbers follow the scheme **MAJOR.MINOR.PATCH**:
 The current version is defined in `src/main.cpp` (`FIRMWARE_VERSION`) and shown in the web
 interface and the serial output.
 
+## [3.32.0] – 2026-11-30
+
+- **Text menu in the console.** `menu` (or `m`) opens a menu with numbered pages – in the serial console and in the
+  web console. It mirrors the web interface settings: status, mode, router and bridge WiFi, web password, firewall
+  (switches, rules, MAC list), display (switches, brightness, page, time zone, night mode), MQTT/Home Assistant,
+  disconnect/block WiFi devices, voltage monitor, status line, tasks and reboot. Enter `-` to cancel an input, `0` goes
+  back one level. Passwords are not echoed in the command echo.
+- Internal: blocking/unblocking WiFi devices lives in one shared function (web interface and menu).
+- Not in the menu yet: WiFi scan, language.
+
 ## [3.31.2] – 2026-11-27
 
 ### Changed
