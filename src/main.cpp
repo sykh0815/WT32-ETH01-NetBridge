@@ -169,7 +169,7 @@ constexpr char PRODUCT_NAME[] = "WT32-ETH01 NetBridge";
 constexpr char BRIDGE_HOSTNAME[] = "wt32-eth01-netbridge";  // Name im Router (z. B. http://wt32-eth01-netbridge.fritz.box)
 constexpr char SETUP_AP_SSID[] = "WT32-ETH01-NetBridge-Setup";
 #endif
-constexpr char FIRMWARE_VERSION[] = "3.34.0";
+constexpr char FIRMWARE_VERSION[] = "3.34.1";
 // Fruehere Standardnamen des Einrichtungs-WLANs: gespeichert = nie selbst geaendert -> neuer Standardname
 const char *const OLD_SETUP_AP_SSIDS[] = {"WT32-NetBridge-Setup", "WT32-Bridge-Setup"};
 // Standard-Passwort des Einrichtungs-WLANs. Leer = offenes WLAN beim ersten Start; das Webinterface
@@ -4527,7 +4527,7 @@ void printRow(const char *label, const String &value) {
 void printSystemStatus() {
   char text[96];
   con.println();
-  con.printf("\xE2\x95\x90\xE2\x95\x90\xE2\x95\x90 %s %s \xC2\xB7 Systemstatus \xE2\x95\x90\xE2\x95\x90\xE2\x95\x90\n", PRODUCT_NAME, FIRMWARE_VERSION);
+  con.printf("\xE2\x95\x90\xE2\x95\x90\xE2\x95\x90 %s %s \xC2\xB7 %s \xE2\x95\x90\xE2\x95\x90\xE2\x95\x90\n", PRODUCT_NAME, FIRMWARE_VERSION, CT("Systemstatus", "system status"));
   con.println(" System");
   printRow(CT("Laufzeit", "Uptime"), uptimeText());
   const esp_reset_reason_t reason = esp_reset_reason();
@@ -4568,12 +4568,12 @@ void printSystemStatus() {
   con.println(CT(" Versorgung", " Power supply"));
   const float volts = supplyVoltage();
   if (volts < 0) {
-    printRow("5V-Eingang", String(CT("nicht gemessen (optional: Spannungsteiler an IO", "not measured (optional: voltage divider on IO")) + VMON_PIN + ", Befehl 'vmon on')");
+    printRow(CT("5V-Eingang", "5V input"), String(CT("nicht gemessen (optional: Spannungsteiler an IO", "not measured (optional: voltage divider on IO")) + VMON_PIN + CT(", Befehl 'vmon on')", ", command 'vmon on')"));
   } else if (volts == 0) {
-    printRow("5V-Eingang", String(CT("keine Spannung an IO", "no voltage on IO")) + VMON_PIN + CT(" - Spannungsteiler angeschlossen?", " - voltage divider connected?"));
+    printRow(CT("5V-Eingang", "5V input"), String(CT("keine Spannung an IO", "no voltage on IO")) + VMON_PIN + CT(" - Spannungsteiler angeschlossen?", " - voltage divider connected?"));
   } else {
     snprintf(text, sizeof(text), "%.2f V %s", volts, volts < 4.6f ? CT("  ZU NIEDRIG!", "  TOO LOW!") : volts > 5.4f ? CT("  zu hoch", "  too high") : "  ok");
-    printRow("5V-Eingang", text);
+    printRow(CT("5V-Eingang", "5V input"), text);
   }
   printRow("Brownout", reason == ESP_RST_BROWNOUT ? CT("JA - letzter Neustart durch Unterspannung!", "YES - last restart caused by undervoltage!") : CT("nein", "no"));
 
@@ -4625,8 +4625,8 @@ void printConsoleHelp() {
   con.println(CT("   tasks (t)                Tasks mit CPU-Anteil und Stack", "   tasks (t)                tasks with CPU share and stack"));
   con.println(CT("   mode [nat|bridge|apnat|apbridge]   Betriebsart anzeigen/aendern (mit Neustart)", "   mode [nat|bridge|apnat|apbridge]   show/change the mode (restarts)"));
   con.println(CT("   ap <name> <passwort>     WLAN der Bridge setzen (Passwort 8-63 Zeichen, ohne Leerzeichen)", "   ap <name> <password>     set the bridge WiFi (password 8-63 characters, no spaces)"));
-  con.println("   ap open                  WLAN der Bridge bewusst offen lassen | 'ap' zeigt den Stand");
-  con.println("   wifi <name> <passwort>   Router-WLAN setzen und verbinden | 'wifi' zeigt den Stand");
+  con.println(CT("   ap open                  WLAN der Bridge bewusst offen lassen | 'ap' zeigt den Stand", "   ap open                  leave the bridge WiFi open on purpose | 'ap' shows the state"));
+  con.println(CT("   wifi <name> <passwort>   Router-WLAN setzen und verbinden | 'wifi' zeigt den Stand", "   wifi <name> <password>   set router WiFi and connect | 'wifi' shows the state"));
   con.printf(CT("   vmon on|off|cal <Volt>   Spannungsmessung an IO%d\n", "   vmon on|off|cal <volts>  voltage monitor on IO%d\n"), VMON_PIN);
   con.println(CT("   diag on|off|<Sekunden>   Statuszeile (standardmaessig aus)", "   diag on|off|<seconds>    status line (off by default)"));
   con.println(CT("   reboot                   Neustart", "   reboot                   restart"));
@@ -4641,7 +4641,7 @@ void printStartInfo() {
   con.printf(CT(" Router-WLAN : %s\n", " Router WiFi : %s\n"), routerSsid.isEmpty() ? CT("nicht eingerichtet", "not set up") : routerSsid.c_str());
   con.printf(CT(" WLAN Bridge : \"%s\", %s\n", " Bridge WiFi : \"%s\", %s\n"), apSsid.c_str(), setupApPassword.isEmpty() ? (apOpenChosen ? CT("offen (bewusst)", "open (intentional)") : CT("KEIN Passwort", "NO password")) : CT("Passwort gesetzt", "password set"));
   con.printf(CT(" Webinterface: %s\n", " Web interface: %s\n"), webPasswordSet() ? CT("Passwortschutz aktiv", "password protection on") : CT("ohne Passwort", "no password"));
-  con.println(" Adresse     : siehe Display oder 'status' (Bridge/AP-Bridge: IP vom Router, sonst 192.168.4.1)");
+  con.println(CT(" Adresse     : siehe Display oder 'status' (Bridge/AP-Bridge: IP vom Router, sonst 192.168.4.1)", " Address     : see display or 'status' (bridge/AP bridge: IP from router, otherwise 192.168.4.1)"));
   printConsoleHelp();
   con.println();
 }
@@ -4672,7 +4672,7 @@ void runConsoleCommand(String line) {
     const float measured = supplyVoltage();
     vmonEnabled = wasOn;
     if (actual < 1.0f || measured <= 0.1f) {
-      con.println("Kalibrierung nicht moeglich: z. B. 'vmon cal 5.02' mit der per Multimeter gemessenen Spannung eingeben.");
+      con.println(CT("Kalibrierung nicht moeglich: z. B. 'vmon cal 5.02' mit der per Multimeter gemessenen Spannung eingeben.", "Calibration not possible: e.g. 'vmon cal 5.02' with the voltage measured by a multimeter."));
     } else {
       vmonRatio = vmonRatio * actual / measured;
       preferences.putFloat("vmon_ratio", vmonRatio);
@@ -4685,7 +4685,7 @@ void runConsoleCommand(String line) {
     diagIntervalMs = static_cast<uint32_t>(seconds) * 1000;
     preferences.putUShort("diag_s", static_cast<uint16_t>(seconds));
     if (seconds) con.printf(CT("Statuszeile alle %ld s\n", "Status line every %ld s\n"), seconds);
-    else con.println("Statuszeile ausgeschaltet ('diag on' schaltet sie wieder ein)");
+    else con.println(CT("Statuszeile ausgeschaltet ('diag on' schaltet sie wieder ein)", "Status line off ('diag on' turns it on again)"));
   } else if (line == "lang" || line.startsWith("lang ")) {
     const String value = line.length() > 5 ? line.substring(5) : String();
     if (value == "de" || value == "en") {
@@ -4705,7 +4705,7 @@ void runConsoleCommand(String line) {
       con.printf(CT("WLAN der Bridge: \"%s\", %s\n", "Bridge WiFi: \"%s\", %s\n"), apSsid.c_str(), setupApPassword.isEmpty() ? (apOpenChosen ? CT("offen (bewusst)", "open (intentional)") : CT("KEIN Passwort", "NO password")) : CT("Passwort gesetzt", "password set"));
       con.println(CT("Setzen mit: ap <name> <passwort>  oder  ap open", "Set with: ap <name> <password>  or  ap open"));
     } else if (rest.equalsIgnoreCase("open")) {
-      if (applyApCredentials(apSsid, "", "", error, true)) con.println("Wirksam nach Neustart ('reboot' oder 'mode ...').");
+      if (applyApCredentials(apSsid, "", "", error, true)) con.println(CT("Wirksam nach Neustart ('reboot' oder 'mode ...').", "Takes effect after restart ('reboot' or 'mode ...')."));
     } else {
       const int space = rest.indexOf(' ');
       const String name = space < 0 ? rest : rest.substring(0, space);
@@ -4714,7 +4714,7 @@ void runConsoleCommand(String line) {
       if (pass.isEmpty()) {
         con.println(CT("Passwort fehlt: ap <name> <passwort>  (8-63 Zeichen, ohne Leerzeichen)", "Password missing: ap <name> <password>  (8-63 characters, no spaces)"));
       } else if (applyApCredentials(name, pass, pass, error, false)) {
-        con.println("Wirksam nach Neustart ('reboot' oder 'mode ...').");
+        con.println(CT("Wirksam nach Neustart ('reboot' oder 'mode ...').", "Takes effect after restart ('reboot' or 'mode ...')."));
       }
     }
     if (!error.isEmpty()) {
@@ -4762,7 +4762,7 @@ void runConsoleCommand(String line) {
       return;
     }
     if (value.isEmpty()) {
-      con.printf("Betriebsart: %s (aendern mit 'mode nat|bridge|apnat|apbridge')\n", modeKey().c_str());
+      con.printf(CT("Betriebsart: %s (aendern mit 'mode nat|bridge|apnat|apbridge')\n", "Mode: %s (change with 'mode nat|bridge|apnat|apbridge')\n"), modeKey().c_str());
     } else if ((newMode == MODE_AP_NAT || newMode == MODE_AP_BRIDGE) && setupApPassword.isEmpty() && !apOpenChosen) {
       con.println(CT("Access-Point-Betriebsarten brauchen ein WLAN-Passwort: zuerst setzen mit  ap <name> <passwort>  (oder  ap open).", "Access point modes need a WiFi password: set it first with  ap <name> <password>  (or  ap open)."));
     } else if (newMode == bridgeMode) {

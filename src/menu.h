@@ -22,7 +22,7 @@ void menuKey(const char *prompt, std::function<void(const String &)> next) {
 
 // Wert abfragen; "-" bricht ab. Der Rueckruf muss danach selbst eine Seite aufrufen.
 void menuAsk(const char *prompt, MenuPage back, std::function<void(const String &)> next) {
-  con.printf("%s ('-' = abbrechen): ", prompt);
+  con.printf(CT("%s ('-' = abbrechen): ", "%s ('-' = cancel): "), prompt);
   menuHandler = [back, next](const String &in) {
     if (in == "-") back();
     else next(in);
@@ -529,7 +529,7 @@ void menuLanguage() {
 
 void menuMain() {
   con.printf(CT("\n=== %s %s - Menue ===\n", "\n=== %s %s - Menu ===\n"), PRODUCT_NAME, FIRMWARE_VERSION);
-  con.println(" 1 Status\n 2 Betriebsart\n 3 WLAN (Router und Bridge)\n 4 Web-Passwort\n 5 Firewall\n 6 Display\n 7 MQTT / Home Assistant\n 8 WLAN-Geraete abmelden/sperren\n 9 Spannungsmessung, Statuszeile\n l Sprache / Language\n t Tasks (CPU, Stack)\n r Neustart\n 0 Menue beenden (Befehle wie 'help' gehen wieder)");
+  con.println(CT(" 1 Status\n 2 Betriebsart\n 3 WLAN (Router und Bridge)\n 4 Web-Passwort\n 5 Firewall\n 6 Display\n 7 MQTT / Home Assistant\n 8 WLAN-Geraete abmelden/sperren\n 9 Spannungsmessung, Statuszeile\n l Sprache / Language\n t Tasks (CPU, Stack)\n r Neustart\n 0 Menue beenden (Befehle wie 'help' gehen wieder)", " 1 Status\n 2 Mode\n 3 WiFi (router and bridge)\n 4 Web password\n 5 Firewall\n 6 Display\n 7 MQTT / Home Assistant\n 8 Disconnect/block WiFi devices\n 9 Voltage monitor, status line\n l Sprache / Language\n t Tasks (CPU, stack)\n r Restart\n 0 Leave menu (commands like 'help' work again)"));
   menuKey(CT("Auswahl: ", "Choice: "), [](const String &in) {
     if (in == "0") { con.println(CT("Menue beendet.", "Menu closed.")); return; }
     if (in == "1") { printSystemStatus(); return menuMain(); }

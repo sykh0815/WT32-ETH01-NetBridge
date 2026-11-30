@@ -14,6 +14,10 @@ Die Versionsnummern folgen dem Schema **MAJOR.MINOR.PATCH**:
 Die aktuelle Version steht in `src/main.cpp` (`FIRMWARE_VERSION`) und wird im Webinterface und in
 der seriellen Ausgabe angezeigt.
 
+## [3.34.1] – 30.11.2026
+
+- **Konsole: Übersetzung vervollständigt.** Hauptmenü, Befehlsübersicht und weitere Texte mit Apostroph waren in der gewählten Sprache nicht übersetzt (gemischt Deutsch/Englisch); jetzt folgen sie `lang de|en`.
+
 ## [3.34.0] – 30.11.2026
 
 - **Konsolensprache.** Die serielle Konsole, die Web-Konsole und das Menü gibt es jetzt auf Englisch und Deutsch,
