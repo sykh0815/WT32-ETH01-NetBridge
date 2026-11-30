@@ -169,7 +169,7 @@ constexpr char PRODUCT_NAME[] = "WT32-ETH01 NetBridge";
 constexpr char BRIDGE_HOSTNAME[] = "wt32-eth01-netbridge";  // Name im Router (z. B. http://wt32-eth01-netbridge.fritz.box)
 constexpr char SETUP_AP_SSID[] = "WT32-ETH01-NetBridge-Setup";
 #endif
-constexpr char FIRMWARE_VERSION[] = "3.32.0";
+constexpr char FIRMWARE_VERSION[] = "3.33.0";
 // Fruehere Standardnamen des Einrichtungs-WLANs: gespeichert = nie selbst geaendert -> neuer Standardname
 const char *const OLD_SETUP_AP_SSIDS[] = {"WT32-NetBridge-Setup", "WT32-Bridge-Setup"};
 // Standard-Passwort des Einrichtungs-WLANs. Leer = offenes WLAN beim ersten Start; das Webinterface
@@ -1140,6 +1140,8 @@ void detectLanguage() {
   const String cookie = webServer.header("Cookie");
   if (cookie.indexOf("lang=en") >= 0) { uiEnglish = true; return; }
   if (cookie.indexOf("lang=de") >= 0) { uiEnglish = false; return; }
+  const uint8_t fixedLanguage = preferences.getUChar("lang_def", 0);  // Konsole/Menue: 0 = Browser, 1 = Deutsch, 2 = English
+  if (fixedLanguage) { uiEnglish = fixedLanguage == 2; return; }
   String accept = webServer.header("Accept-Language");
   accept.toLowerCase();
   uiEnglish = !accept.startsWith("de");

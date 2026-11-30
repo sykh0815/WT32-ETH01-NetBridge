@@ -13,6 +13,13 @@ Version numbers follow the scheme **MAJOR.MINOR.PATCH**:
 The current version is defined in `src/main.cpp` (`FIRMWARE_VERSION`) and shown in the web
 interface and the serial output.
 
+## [3.33.0] – 2026-11-30
+
+- **Menu: WiFi scan.** Item 4 under "WLAN" searches for networks (strength, channel, open/secured) and sets the chosen
+  one as router WiFi.
+- **Menu: language switch.** New page "Sprache / Language": default language of the web interface (automatic by
+  browser, German, English) and the display language. The DE/EN switch in the browser still takes precedence.
+
 ## [3.32.0] – 2026-11-30
 
 - **Text menu in the console.** `menu` (or `m`) opens a menu with numbered pages – in the serial console and in the

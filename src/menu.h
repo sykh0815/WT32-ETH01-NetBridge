@@ -49,15 +49,69 @@ void menuMode() {
   });
 }
 
+// --- WLAN-Scan ----------------------------------------------------------------------
+
+String menuScanNames[20];
+int menuScanCount = 0;
+
+void menuWifi();
+void menuScan() {
+  con.println("Suche nach WLANs (dauert einige Sekunden) ...");
+  if (!wifiConnected && !routerSsid.isEmpty()) {  // laufende Verbindungsversuche lehnen den Scan ab
+    WiFi.setAutoReconnect(false);
+    WiFi.disconnect(false, false);
+    scanPausedConnect = true;
+    delay(200);
+  }
+  WiFi.scanDelete();
+  int found = WiFi.scanNetworks(false, true);
+  if (found == WIFI_SCAN_FAILED) {
+    delay(500);
+    found = WiFi.scanNetworks(false, true);
+  }
+  menuScanCount = 0;
+  if (found < 0) {
+    con.println("Fehler: Die WLAN-Suche ist fehlgeschlagen.");
+  } else if (found == 0) {
+    con.println("Keine WLANs gefunden.");
+  } else {
+    for (int i = 0; i < found && menuScanCount < 20; ++i) {
+      const String ssid = WiFi.SSID(i);
+      bool duplicate = ssid.isEmpty();  // gleiche SSID mehrfach (Mesh/Repeater): nur den staerksten Eintrag zeigen
+      for (int j = 0; j < i && !duplicate; ++j) duplicate = WiFi.SSID(j) == ssid && WiFi.RSSI(j) >= WiFi.RSSI(i);
+      if (duplicate) continue;
+      menuScanNames[menuScanCount++] = ssid;
+      con.printf(" %2d. %-32s %3d%%  Kanal %2d  %s\n", menuScanCount, ssid.c_str(), constrain((WiFi.RSSI(i) + 90) * 100 / 60, 0, 100), WiFi.channel(i),
+                 WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? "offen" : "gesichert");
+    }
+  }
+  WiFi.scanDelete();
+  resumeRouterConnection();
+  if (menuScanCount == 0) return menuWifi();
+  menuAsk("Nummer des WLANs, das als Router-WLAN gesetzt wird", menuWifi, [](const String &which) {
+    const int at = which.toInt() - 1;
+    if (at < 0 || at >= menuScanCount) {
+      con.println("Fehler: Diese Nummer gibt es nicht.");
+      return menuWifi();
+    }
+    const String name = menuScanNames[at];
+    menuAsk("Passwort des WLANs", menuWifi, [name](const String &pass) {
+      menuRun("wifi " + name + " " + pass);
+      menuWifi();
+    });
+  });
+}
+
 // --- WLAN ---------------------------------------------------------------------
 
 void menuWifi() {
   con.println("\n--- WLAN ---");
   con.printf(" Router-WLAN : %s (%s)\n", routerSsid.isEmpty() ? "nicht eingerichtet" : routerSsid.c_str(), wifiConnected ? "verbunden" : "nicht verbunden");
   con.printf(" WLAN Bridge : \"%s\", %s\n", apSsid.c_str(), setupApPassword.isEmpty() ? (apOpenChosen ? "offen (bewusst)" : "KEIN Passwort") : "Passwort gesetzt");
-  con.println(" 1 Router-WLAN setzen\n 2 WLAN der Bridge setzen\n 3 WLAN der Bridge offen lassen\n 0 zurueck");
+  con.println(" 1 Router-WLAN setzen\n 2 WLAN der Bridge setzen\n 3 WLAN der Bridge offen lassen\n 4 Nach WLANs suchen und eines als Router-WLAN waehlen\n 0 zurueck");
   menuKey("Auswahl: ", [](const String &in) {
     if (in == "0") return menuMain();
+    if (in == "4") return menuScan();
     if (in == "1") {
       menuAsk("Router-WLAN Name", menuWifi, [](const String &name) {
         menuAsk("Router-WLAN Passwort", menuWifi, [name](const String &pass) {
@@ -446,11 +500,32 @@ void menuMonitor() {
   });
 }
 
+// --- Sprache ------------------------------------------------------------------------------
+
+void menuLanguage() {
+  const uint8_t fixed = preferences.getUChar("lang_def", 0);
+  con.printf("\n--- Sprache / Language ---\n Standard fuer Webinterface: %s\n Display: %s\n", fixed == 1 ? "Deutsch" : fixed == 2 ? "English" : "automatisch (Browser)", displayEnglish ? "English" : "Deutsch");
+  con.println(" 1 automatisch (Sprache des Browsers)\n 2 Deutsch\n 3 English\n 0 zurueck");
+  con.println(" Die Wahl im Webinterface (DE/EN-Schalter) hat pro Browser Vorrang.");
+  menuKey("Auswahl: ", [](const String &in) {
+    const int n = in.toInt();
+    if (in == "0") return menuMain();
+    if (n >= 1 && n <= 3) {
+      preferences.putUChar("lang_def", static_cast<uint8_t>(n - 1));
+      if (n >= 2) {
+        displayEnglish = n == 3;
+        preferences.putBool("disp_en", displayEnglish);
+      }
+    }
+    menuLanguage();
+  });
+}
+
 // --- Hauptmenue ----------------------------------------------------------------------------
 
 void menuMain() {
   con.printf("\n=== %s %s - Menue ===\n", PRODUCT_NAME, FIRMWARE_VERSION);
-  con.println(" 1 Status\n 2 Betriebsart\n 3 WLAN (Router und Bridge)\n 4 Web-Passwort\n 5 Firewall\n 6 Display\n 7 MQTT / Home Assistant\n 8 WLAN-Geraete abmelden/sperren\n 9 Spannungsmessung, Statuszeile\n t Tasks (CPU, Stack)\n r Neustart\n 0 Menue beenden (Befehle wie 'help' gehen wieder)");
+  con.println(" 1 Status\n 2 Betriebsart\n 3 WLAN (Router und Bridge)\n 4 Web-Passwort\n 5 Firewall\n 6 Display\n 7 MQTT / Home Assistant\n 8 WLAN-Geraete abmelden/sperren\n 9 Spannungsmessung, Statuszeile\n l Sprache / Language\n t Tasks (CPU, Stack)\n r Neustart\n 0 Menue beenden (Befehle wie 'help' gehen wieder)");
   menuKey("Auswahl: ", [](const String &in) {
     if (in == "0") { con.println("Menue beendet."); return; }
     if (in == "1") { printSystemStatus(); return menuMain(); }
@@ -462,6 +537,7 @@ void menuMain() {
     if (in == "7") return menuMqtt();
     if (in == "8") return menuClients();
     if (in == "9") return menuMonitor();
+    if (in == "l") return menuLanguage();
     if (in == "t") { printTasks(); return menuMain(); }
     if (in == "r") {
       return menuKey("Wirklich neu starten? (j/n): ", [](const String &answer) {
