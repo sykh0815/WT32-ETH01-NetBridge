@@ -13,6 +13,10 @@ Version numbers follow the scheme **MAJOR.MINOR.PATCH**:
 The current version is defined in `src/main.cpp` (`FIRMWARE_VERSION`) and shown in the web
 interface and the serial output.
 
+## [3.34.2] – 2026-11-30
+
+- **Console: remaining German texts translated.** Reason of the last start, "cores" in the chip line, the CPU bar messages and the error messages of `ap` (name/password) now follow the console language.
+
 ## [3.34.1] – 2026-11-30
 
 - **Console: translation completed.** The main menu, the command overview and other texts containing an apostrophe were not translated into the chosen language (mixed German/English); they now follow `lang de|en`.

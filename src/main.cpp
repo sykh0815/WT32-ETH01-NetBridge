@@ -169,7 +169,7 @@ constexpr char PRODUCT_NAME[] = "WT32-ETH01 NetBridge";
 constexpr char BRIDGE_HOSTNAME[] = "wt32-eth01-netbridge";  // Name im Router (z. B. http://wt32-eth01-netbridge.fritz.box)
 constexpr char SETUP_AP_SSID[] = "WT32-ETH01-NetBridge-Setup";
 #endif
-constexpr char FIRMWARE_VERSION[] = "3.34.1";
+constexpr char FIRMWARE_VERSION[] = "3.34.2";
 // Fruehere Standardnamen des Einrichtungs-WLANs: gespeichert = nie selbst geaendert -> neuer Standardname
 const char *const OLD_SETUP_AP_SSIDS[] = {"WT32-NetBridge-Setup", "WT32-Bridge-Setup"};
 // Standard-Passwort des Einrichtungs-WLANs. Leer = offenes WLAN beim ersten Start; das Webinterface
@@ -4460,27 +4460,30 @@ void vmonBegin() {
   analogSetPinAttenuation(VMON_PIN, ADC_11db);  // Messbereich bis ca. 3,1 V
 }
 
+bool consoleEnglish = true;  // Sprache der Konsole (Standard: Englisch), Einstellung "con_en"
+#define CT(de, en) (consoleEnglish ? (en) : (de))
+
 const char *resetReasonText(esp_reset_reason_t reason) {
   switch (reason) {
-    case ESP_RST_POWERON: return "Stromversorgung eingeschaltet";
-    case ESP_RST_EXT: return "Reset-Taste/EN-Pin";
-    case ESP_RST_SW: return "Neustart durch die Firmware";
-    case ESP_RST_PANIC: return "Absturz (Exception)";
-    case ESP_RST_INT_WDT: return "Watchdog (Interrupt)";
-    case ESP_RST_TASK_WDT: return "Watchdog (Task)";
+    case ESP_RST_POWERON: return CT("Stromversorgung eingeschaltet", "power on");
+    case ESP_RST_EXT: return CT("Reset-Taste/EN-Pin", "reset button/EN pin");
+    case ESP_RST_SW: return CT("Neustart durch die Firmware", "restart by the firmware");
+    case ESP_RST_PANIC: return CT("Absturz (Exception)", "crash (exception)");
+    case ESP_RST_INT_WDT: return CT("Watchdog (Interrupt)", "watchdog (interrupt)");
+    case ESP_RST_TASK_WDT: return CT("Watchdog (Task)", "watchdog (task)");
     case ESP_RST_WDT: return "Watchdog";
-    case ESP_RST_DEEPSLEEP: return "Aufwachen aus Tiefschlaf";
-    case ESP_RST_BROWNOUT: return "UNTERSPANNUNG (Brownout)";
-    default: return "unbekannt";
+    case ESP_RST_DEEPSLEEP: return CT("Aufwachen aus Tiefschlaf", "wake from deep sleep");
+    case ESP_RST_BROWNOUT: return CT("UNTERSPANNUNG (Brownout)", "UNDERVOLTAGE (brownout)");
+    default: return CT("unbekannt", "unknown");
   }
 }
 
 // Balken aus 20 Zeichen fuer 0-100 %
 String percentBar(float percent) {
 #if configGENERATE_RUN_TIME_STATS && configUSE_TRACE_FACILITY
-  if (percent < 0) return String("[ wird gemessen ... ]");
+  if (percent < 0) return String(CT("[ wird gemessen ... ]", "[ measuring ... ]"));
 #else
-  if (percent < 0) return String("nicht verfuegbar (FreeRTOS-Laufzeitstatistik im Core aus)");
+  if (percent < 0) return String(CT("nicht verfuegbar (FreeRTOS-Laufzeitstatistik im Core aus)", "not available (FreeRTOS runtime statistics disabled in the core)"));
 #endif
   const int filled = static_cast<int>(percent / 5.0f + 0.5f);
   String bar = "[";
@@ -4499,8 +4502,6 @@ String uptimeText() {
 }
 
 // Konsolenausgabe: geht an die serielle Schnittstelle und, waehrend ein Web-Befehl laeuft, zusaetzlich in einen Puffer
-bool consoleEnglish = true;  // Sprache der Konsole (Standard: Englisch), Einstellung "con_en"
-#define CT(de, en) (consoleEnglish ? (en) : (de))
 
 class ConsoleOut : public Print {
 public:
@@ -4532,7 +4533,7 @@ void printSystemStatus() {
   printRow(CT("Laufzeit", "Uptime"), uptimeText());
   const esp_reset_reason_t reason = esp_reset_reason();
   printRow(CT("Letzter Start", "Last start"), resetReasonText(reason));
-  snprintf(text, sizeof(text), "%s, Rev. %u, %u Kerne @ %lu MHz", ESP.getChipModel(), static_cast<unsigned>(ESP.getChipRevision()), static_cast<unsigned>(ESP.getChipCores()), static_cast<unsigned long>(ESP.getCpuFreqMHz()));
+  snprintf(text, sizeof(text), CT("%s, Rev. %u, %u Kerne @ %lu MHz", "%s, rev. %u, %u cores @ %lu MHz"), ESP.getChipModel(), static_cast<unsigned>(ESP.getChipRevision()), static_cast<unsigned>(ESP.getChipCores()), static_cast<unsigned long>(ESP.getCpuFreqMHz()));
   printRow("Chip", text);
   snprintf(text, sizeof(text), "%lu MB @ %lu MHz", static_cast<unsigned long>(ESP.getFlashChipSize() >> 20), static_cast<unsigned long>(ESP.getFlashChipSpeed() / 1000000));
   printRow("Flash", text);
@@ -4698,6 +4699,8 @@ void runConsoleCommand(String line) {
   } else if (line == "help" || line == "?") {
     printConsoleHelp();
   } else if (line == "ap" || line.startsWith("ap ")) {
+    const bool savedUiLanguage = uiEnglish;  // Fehlertexte von applyApCredentials() in der Konsolensprache
+    uiEnglish = consoleEnglish;
     String rest = raw.length() > 3 ? raw.substring(3) : String();
     rest.trim();
     String error;
@@ -4717,6 +4720,7 @@ void runConsoleCommand(String line) {
         con.println(CT("Wirksam nach Neustart ('reboot' oder 'mode ...').", "Takes effect after restart ('reboot' or 'mode ...')."));
       }
     }
+    uiEnglish = savedUiLanguage;
     if (!error.isEmpty()) {
       error.replace("&uuml;", "ue"); error.replace("&auml;", "ae"); error.replace("&ouml;", "oe");
       con.printf(CT("Fehler: %s\n", "Error: %s\n"), error.c_str());
