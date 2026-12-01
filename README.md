@@ -2,13 +2,13 @@
 
 🇬🇧 **English** | 🇩🇪 [Deutsch](README.de.md)
 
-[![Version](https://img.shields.io/badge/Version-3.35.1-1263a6)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-3.35.2-1263a6)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/ESP32-WT32--ETH01-green)](#hardware)
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-Arduino%20Core%203.x-orange?logo=platformio)](#build-and-flash)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/sykh)
 
-**Version 3.35.1** – see the [changelog](CHANGELOG.md)
+**Version 3.35.2** – see the [changelog](CHANGELOG.md)
 
 **WT32-ETH01 NetBridge** is a firmware for the **WT32-ETH01 v1.4** (ESP32 + LAN8720) that connects
 Ethernet and WiFi in both directions:
@@ -361,7 +361,7 @@ LICENSE                   MIT license
 
 ## Versions
 
-Current version: **3.35.1** – fix: empty grey block in the command list; previously (3.35.0): command list in the web console, log lines in the console language; previously (3.34.2): – remaining console texts translated; previously (3.34.1): – console translation completed; previously (3.34.0): – console language English/German (`lang`), default English; previously (3.33.1): – menu with WiFi scan and language switch; previously (3.32.0): text menu in the console (`menu`); previously (3.31.2): second board (Waveshare ESP32-S3-ETH, experimental, first test OK); previously (3.30.0): web console, router WiFi in the mode form; previously (3.29.0): serial console: echo, `help`, start page, `ap`/`wifi`/`mode` commands; `Diag:` line off by default.
+Current version: **3.35.2** – fix: command list cards fill the row; previously (3.35.1): fix: empty grey block in the command list; previously (3.35.0): command list in the web console, log lines in the console language; previously (3.34.2): – remaining console texts translated; previously (3.34.1): – console translation completed; previously (3.34.0): – console language English/German (`lang`), default English; previously (3.33.1): – menu with WiFi scan and language switch; previously (3.32.0): text menu in the console (`menu`); previously (3.31.2): second board (Waveshare ESP32-S3-ETH, experimental, first test OK); previously (3.30.0): web console, router WiFi in the mode form; previously (3.29.0): serial console: echo, `help`, start page, `ap`/`wifi`/`mode` commands; `Diag:` line off by default.
 Ready-made firmware files are attached to each [release](../../releases).
 All changes are listed in the **[changelog](CHANGELOG.md)**.
 

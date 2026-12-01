@@ -13,6 +13,10 @@ Version numbers follow the scheme **MAJOR.MINOR.PATCH**:
 The current version is defined in `src/main.cpp` (`FIRMWARE_VERSION`) and shown in the web
 interface and the serial output.
 
+## [3.35.2] – 2026-12-01
+
+- **Fix:** The last command card of a group now fills the whole row (no empty box beside it).
+
 ## [3.35.1] – 2026-12-01
 
 - **Fix:** The command list in the web console no longer shows an empty grey block next to the last command of a group.
