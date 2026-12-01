@@ -14,6 +14,10 @@ Die Versionsnummern folgen dem Schema **MAJOR.MINOR.PATCH**:
 Die aktuelle Version steht in `src/main.cpp` (`FIRMWARE_VERSION`) und wird im Webinterface und in
 der seriellen Ausgabe angezeigt.
 
+## [3.35.1] – 01.12.2026
+
+- **Fix:** Die Befehlsliste in der Web-Konsole zeigt keinen grauen Leerblock mehr neben dem letzten Befehl einer Gruppe.
+
 ## [3.35.0] – 30.11.2026
 
 - **Webinterface: Befehlsliste in der Konsole.** Der Bereich „Konsole“ zeigt alle Befehle übersichtlich in Gruppen

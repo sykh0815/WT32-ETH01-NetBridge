@@ -173,7 +173,7 @@ constexpr char PRODUCT_NAME[] = "WT32-ETH01 NetBridge";
 constexpr char BRIDGE_HOSTNAME[] = "wt32-eth01-netbridge";  // Name im Router (z. B. http://wt32-eth01-netbridge.fritz.box)
 constexpr char SETUP_AP_SSID[] = "WT32-ETH01-NetBridge-Setup";
 #endif
-constexpr char FIRMWARE_VERSION[] = "3.35.0";
+constexpr char FIRMWARE_VERSION[] = "3.35.1";
 // Fruehere Standardnamen des Einrichtungs-WLANs: gespeichert = nie selbst geaendert -> neuer Standardname
 const char *const OLD_SETUP_AP_SSIDS[] = {"WT32-NetBridge-Setup", "WT32-Bridge-Setup"};
 // Standard-Passwort des Einrichtungs-WLANs. Leer = offenes WLAN beim ersten Start; das Webinterface
@@ -1282,7 +1282,7 @@ input.tg::after{border-radius:0}
 .concmds{display:grid;gap:12px;margin:12px 0 4px}
 .cmdgrp{border:1px solid var(--line);background:var(--sf)}
 .cmdgrp>h3{margin:0;padding:7px 12px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);background:var(--bg);border-bottom:1px solid var(--line)}
-.cmdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1px;background:var(--line)}
+.cmdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0;margin:0 -1px -1px 0}button.cmd{box-shadow:1px 0 0 var(--line),0 1px 0 var(--line),inset 0 0 0 0 var(--line)}
 button.cmd{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;padding:10px 12px;background:var(--sf);color:var(--ink);font-size:13px;font-weight:400;border:0;cursor:pointer}
 button.cmd:hover,button.cmd:focus-visible{background:var(--soft)}
 button.cmd code{font:600 13px ui-monospace,Menlo,Consolas,monospace;color:var(--cable)}
