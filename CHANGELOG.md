@@ -13,6 +13,10 @@ Version numbers follow the scheme **MAJOR.MINOR.PATCH**:
 The current version is defined in `src/main.cpp` (`FIRMWARE_VERSION`) and shown in the web
 interface and the serial output.
 
+## [3.35.3] – 2026-12-01
+
+- **Fix:** The web interface was sometimes shown unstyled (broken layout). The page header (about 35 KB of CSS) is now sent in chunks instead of being built as one large string, which failed on a fragmented heap.
+
 ## [3.35.2] – 2026-12-01
 
 - **Fix:** The last command card of a group now fills the whole row (no empty box beside it).

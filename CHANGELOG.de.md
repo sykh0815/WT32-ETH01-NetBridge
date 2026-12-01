@@ -14,6 +14,10 @@ Die Versionsnummern folgen dem Schema **MAJOR.MINOR.PATCH**:
 Die aktuelle Version steht in `src/main.cpp` (`FIRMWARE_VERSION`) und wird im Webinterface und in
 der seriellen Ausgabe angezeigt.
 
+## [3.35.3] – 01.12.2026
+
+- **Fix:** Das Webinterface wurde zeitweise ohne Formatierung angezeigt (defekte Ansicht). Der Seitenkopf (ca. 35 KB CSS) wird jetzt in Teilen gesendet statt als ein großer String aufgebaut zu werden, was bei fragmentiertem Heap fehlschlug.
+
 ## [3.35.2] – 01.12.2026
 
 - **Fix:** Die letzte Befehlskarte einer Gruppe füllt jetzt die ganze Zeile (kein leeres Feld daneben).
